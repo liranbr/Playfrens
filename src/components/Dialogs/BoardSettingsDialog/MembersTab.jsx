@@ -51,6 +51,22 @@ function buildGuestInvite(board, username, token, password) {
     ].join("\n");
 }
 
+const DialogCalloutGuests = () => {
+    return (
+        <div className="dialog-callout width-fit">
+            <label>Guests</label>
+            <small>
+                Guests get access to their Friend tag through a unique link.
+                <br />
+                <br />
+                This lets friends see the board, and manage only themselves in it,
+                <br />
+                without them needing to create Playfrens accounts.
+            </small>
+        </div>
+    )
+}
+
 // Lists this board's users and, if you're the owner, lets you create or remove guest logins.
 export const MembersTab = observer(() => {
     const boardId = globalBoardStore.activeBoardId;
@@ -153,20 +169,35 @@ export const MembersTab = observer(() => {
         }
     }
 
+    const CopyLinkButton = ({ user }) => {
+        return (
+            <SimpleTooltip message="Copy login link">
+                <IconButton
+                    icon={<MdContentCopy />}
+                    aria-label={`Copy login link for ${user.displayName}`}
+                    onClick={() => handleCopyLink(user)}
+                />
+            </SimpleTooltip>
+        )
+    }
+
+    const GuestMenuButton = ({ user }) => {
+        return (
+            <GuestMenu
+                boardId={boardId}
+                guest={user}
+                isOwner={isOwner}
+                onChangePassword={() =>
+                    setEditingPasswordFor(user.id)
+                }
+                onRemoved={refresh}
+            />
+        )
+    }
+
     return (
         <>
-            <div className="dialog-callout width-fit">
-                <label>Guests</label>
-                <small>
-                    Guests get access to their Friend tag through a unique link.
-                    <br />
-                    <br />
-                    This lets friends see the board, and manage only themselves in it,
-                    <br />
-                    without them needing to create Playfrens accounts.
-                </small>
-            </div>
-
+            <DialogCalloutGuests />
             {loading ? (
                 <p>Loading members...</p>
             ) : (
@@ -199,26 +230,8 @@ export const MembersTab = observer(() => {
                                         />
                                     ) : (
                                         <>
-                                            {isOwner && (
-                                                <SimpleTooltip message="Copy login link">
-                                                    <IconButton
-                                                        icon={<MdContentCopy />}
-                                                        aria-label={`Copy login link for ${user.displayName}`}
-                                                        onClick={() => handleCopyLink(user)}
-                                                    />
-                                                </SimpleTooltip>
-                                            )}
-                                            {(isOwner || user.id === userStore.userInfo?.id) && (
-                                                <GuestMenu
-                                                    boardId={boardId}
-                                                    guest={user}
-                                                    isOwner={isOwner}
-                                                    onChangePassword={() =>
-                                                        setEditingPasswordFor(user.id)
-                                                    }
-                                                    onRemoved={refresh}
-                                                />
-                                            )}
+                                            {isOwner && <CopyLinkButton user={user} />}
+                                            {(isOwner || user.id === userStore.userInfo?.id) && <GuestMenuButton user={user} />}
                                         </>
                                     )}
                                 </div>

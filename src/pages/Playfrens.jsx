@@ -28,7 +28,7 @@ import {
     GamesGrid,
     IconButton,
     Notifications,
-    ShareGamesAsText,
+    ShareMenu,
     SidebarTagButtonGroup,
     SimpleTooltip,
 } from "@/components";
@@ -71,7 +71,7 @@ const AppHeader = observer(() => {
                     <input value={search} onChange={updateSearch} placeholder="Search" />
                     <IconButton icon={<MdClose />} type="reset" onClick={updateSearch} />
                 </div>
-                <ShareGamesAsText />
+                <ShareMenu />
             </CenterAndEdgesRow>
 
             <div className="app-header-right">
@@ -116,7 +116,7 @@ const GuestBadge = observer(() => {
     const ownerName = activeBoard?.owner?.displayName ?? "the owner of this board";
     return (
         <SimpleTooltip
-            message={`Your account was made by ${ownerName}. Create an account to create your own boards.`}
+            message={`Your guest user was made by ${ownerName}. Create an account to create your own boards.`}
         >
             <div className="guest-badge">
                 <MdOutlineVisibility />

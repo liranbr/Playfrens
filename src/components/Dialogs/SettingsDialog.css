@@ -6,6 +6,10 @@
     max-height: 85vh;
     overflow: hidden;
 
+    h2:first-child {
+        padding-top: 0;
+    }
+
     .settings-tabs {
         gap: 0.5rem;
         border-bottom: var(--pf-border-300);

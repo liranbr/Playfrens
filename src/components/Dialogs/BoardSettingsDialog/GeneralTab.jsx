@@ -75,7 +75,7 @@ export const GeneralTab = observer(({ closeDialog }) => {
 
                 <label>Board Link</label>
                 <div className="link-copy-row">
-                    {board.isPublic && <span className="field-badge">Publicly viewable</span>}
+                    {board.isPublic && <span className="field-badge">Viewable</span>}
                     <input readOnly value={link} onFocus={(e) => e.target.select()} />
                     <Button
                         variant="secondary"
@@ -114,7 +114,7 @@ const PublicLinkSetting = observer(({ board }) => {
         setSaving(true);
         try {
             await globalBoardStore.setVisibility(board.id, checked);
-            toastSuccess(checked ? "Board is now publicly viewable" : "Board is now private");
+            toastSuccess(checked ? "Board is now viewable" : "Board is now private");
         } catch (err) {
             toastError(err.message);
         } finally {
@@ -126,8 +126,8 @@ const PublicLinkSetting = observer(({ board }) => {
         <>
             {/* This component is not in BoardSettings so it cannot use the SettingObject, to-do move?... should we even move it? */}
             <Item
-                title="Public Read-Only Link"
-                description="Anyone with the board link can view it without logging in, but can't change anything"
+                title="Read-Only Link"
+                description="Anyone with the board link can view it, but can't change anything, unless granted access"
             >
                 <Toggle
                     name="togglePublicReadOnly"

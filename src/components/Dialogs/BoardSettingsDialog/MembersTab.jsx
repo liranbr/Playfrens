@@ -28,6 +28,7 @@ import {
 } from "@/APIUtils.js";
 import { GUEST_PASSWORD_MIN_LENGTH } from "#shared/boardLimits.js";
 import { toastError, toastSuccess } from "@/Utils";
+import { Section } from "@/components/common/Settings/index.js";
 
 async function copyToClipboard(text, message) {
     try {
@@ -51,28 +52,11 @@ function buildGuestInvite(board, username, token, password) {
     ].join("\n");
 }
 
-const DialogCalloutGuests = () => {
-    return (
-        <div className="dialog-callout width-fit">
-            <label>Guests</label>
-            <small>
-                Guests get access to their Friend tag through a unique link.
-                <br />
-                <br />
-                This lets friends see the board, and manage only themselves in it,
-                <br />
-                without them needing to create Playfrens accounts.
-            </small>
-        </div>
-    )
-}
-
 // Lists this board's users and, if you're the owner, lets you create or remove guest logins.
 export const MembersTab = observer(() => {
     const boardId = globalBoardStore.activeBoardId;
     const activeBoard = globalBoardStore.activeBoard;
     const isOwner = globalBoardStore.isOwner;
-    const boardLink = `${window.location.origin}/board/${activeBoard?.shortId ?? boardId}`;
 
     const cached = globalBoardStore.getCachedUsers(boardId);
     const [users, setUsers] = useState(cached ?? []);
@@ -178,8 +162,8 @@ export const MembersTab = observer(() => {
                     onClick={() => handleCopyLink(user)}
                 />
             </SimpleTooltip>
-        )
-    }
+        );
+    };
 
     const GuestMenuButton = ({ user }) => {
         return (
@@ -187,57 +171,62 @@ export const MembersTab = observer(() => {
                 boardId={boardId}
                 guest={user}
                 isOwner={isOwner}
-                onChangePassword={() =>
-                    setEditingPasswordFor(user.id)
-                }
+                onChangePassword={() => setEditingPasswordFor(user.id)}
                 onRemoved={refresh}
             />
-        )
-    }
+        );
+    };
 
     return (
-        <>
-            <DialogCalloutGuests />
+        <Section
+            title="Guests"
+            subtitle="Guests get access to their Friend tag through a unique link. This lets friends see the board, and manage only themselves in it, without them needing to create Playfrens accounts."
+        >
             {loading ? (
                 <p>Loading members...</p>
             ) : (
                 <div className="board-members-list">
-                    {users.map((user) => (
-                        <div className="board-member-row" key={user.id}>
-                            <Avatar.Root className="rx-avatar">
-                                <Avatar.Image
-                                    src={user.avatarURL ?? undefined}
-                                    referrerPolicy="no-referrer"
-                                />
-                                <Avatar.Fallback className="rx-avatarless" asChild>
-                                    <MdPerson />
-                                </Avatar.Fallback>
-                            </Avatar.Root>
-                            <div className="board-member-details">
-                                <span>
-                                    {user.displayName}
-                                    {user.id === userStore.userInfo?.id && " (You)"}
-                                </span>
-                                <small>{user.role === "owner" ? "Owner" : "Guest"}</small>
-                            </div>
-                            {user.role === "guest" && (
-                                <div className="guest-row-actions">
-                                    {editingPasswordFor === user.id ? (
-                                        <GuestPasswordField
-                                            boardId={boardId}
-                                            guest={user}
-                                            onDone={() => setEditingPasswordFor(null)}
-                                        />
-                                    ) : (
-                                        <>
-                                            {isOwner && <CopyLinkButton user={user} />}
-                                            {(isOwner || user.id === userStore.userInfo?.id) && <GuestMenuButton user={user} />}
-                                        </>
-                                    )}
+                    {users
+                        .filter((user) => user.role === "guest")
+                        .map((user) => (
+                            <div className="board-member-row" key={user.id}>
+                                <Avatar.Root className="rx-avatar">
+                                    <Avatar.Image
+                                        src={user.avatarURL ?? undefined}
+                                        referrerPolicy="no-referrer"
+                                    />
+                                    <Avatar.Fallback className="rx-avatarless" asChild>
+                                        <MdPerson />
+                                    </Avatar.Fallback>
+                                </Avatar.Root>
+                                <div className="board-member-details">
+                                    <span>
+                                        {user.displayName}
+                                        {user.id === userStore.userInfo?.id && " (You)"}
+                                    </span>
+                                    <small>{user.role === "owner" ? "Owner" : "Guest"}</small>
                                 </div>
-                            )}
-                        </div>
-                    ))}
+                                {user.role === "guest" && (
+                                    <div className="guest-row-actions">
+                                        {editingPasswordFor === user.id ? (
+                                            <GuestPasswordField
+                                                boardId={boardId}
+                                                guest={user}
+                                                onDone={() => setEditingPasswordFor(null)}
+                                            />
+                                        ) : (
+                                            <>
+                                                {isOwner && <CopyLinkButton user={user} />}
+                                                {(isOwner ||
+                                                    user.id === userStore.userInfo?.id) && (
+                                                    <GuestMenuButton user={user} />
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
                 </div>
             )}
 
@@ -313,7 +302,7 @@ export const MembersTab = observer(() => {
                     )}
                 </>
             )}
-        </>
+        </Section>
     );
 });
 

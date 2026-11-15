@@ -14,6 +14,7 @@ import { SyncErrorDialog } from "@/components/Dialogs/SyncErrorDialog.jsx";
 import { parseDuration } from "@/Utils";
 import { Item, List } from "linked-list";
 import { action, makeAutoObservable } from "mobx";
+import { ShareBoardViewingLinkDialog } from "@/components/Dialogs/ShareBoardViewingLinkDialog.jsx";
 
 export const Dialogs = {
     ChoosePartyToAddTag: ChoosePartyToAddTagDialog,
@@ -29,6 +30,7 @@ export const Dialogs = {
     EditTag: EditTagDialog,
     About: AboutDialog,
     SyncError: SyncErrorDialog,
+    ShareBoardViewingLink: ShareBoardViewingLinkDialog,
 };
 
 class DialogList extends List {

@@ -21,7 +21,7 @@ export { SidebarTagButtonGroup } from "./TagButtonGroup.jsx";
 export { ReminderCard } from "./ReminderCard.jsx";
 export { DialogRoot } from "./Dialogs/DialogRoot.jsx";
 export { BoardSwitcher } from "./BoardSwitcher.jsx";
-export { ShareGamesAsText } from "./ShareGamesAsText.jsx";
+export { ShareMenu } from "./ShareMenu.jsx";
 export { Notifications } from "./Notifications.jsx";
 export { AccountAuthForm } from "./AccountAuthForm.jsx";
 export { GuestAuthForm } from "./GuestAuthForm.jsx";

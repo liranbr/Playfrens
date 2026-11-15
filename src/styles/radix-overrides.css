@@ -190,6 +190,14 @@
         border-radius: var(--dialog-radius) var(--dialog-radius) 0 0;
     }
 
+    .x-close-button {
+        position: absolute;
+        top: 0;
+        right: 0;
+        margin: var(--dialog-pad-y);
+        z-index: 2;
+    }
+
     .rx-dialog-footer {
         display: flex;
         margin-top: 1rem;

@@ -92,7 +92,7 @@ export class DataStore {
     #syncTimers = {};
     // Which board is currently loaded, set by populate() and read by every outgoing sync call.
     activeBoardId = null;
-    // Public read-only view
+    // Read-only link
     readOnly = false;
     // Last known `boards.last_updated` for the active board; used as the stale-write guard when
     // resending a whole collection array (see watchAndSyncCollection).

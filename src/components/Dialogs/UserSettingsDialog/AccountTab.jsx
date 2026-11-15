@@ -51,7 +51,7 @@ const DeleteAccountButton = () => {
                 credentials: "include",
             });
             if (response.status === HttpStatus.OK) {
-                toastSuccess("Account Deleted successfully. Reloading..", "", { personal: true });
+                toastSuccess("Account Deleted successfully. Reloading..", "", { silent: true });
                 setTimeout(() => window.location.reload(), 3000);
             } else {
                 console.error("Failed to delete Account: ", response);

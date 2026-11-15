@@ -32,7 +32,7 @@ import { toastError, toastSuccess } from "@/Utils";
 async function copyToClipboard(text, message) {
     try {
         await navigator.clipboard.writeText(text);
-        toastSuccess(message, "", { personal: true });
+        toastSuccess(message, "", { silent: true });
     } catch (err) {
         toastError("Failed to copy: " + err);
     }

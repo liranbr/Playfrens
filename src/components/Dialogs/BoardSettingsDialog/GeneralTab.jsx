@@ -84,7 +84,7 @@ export const GeneralTab = observer(({ closeDialog }) => {
                             navigator.clipboard
                                 .writeText(link)
                                 .then(() =>
-                                    toastSuccess("Board link copied!", "", { personal: true }),
+                                    toastSuccess("Board link copied!", "", { silent: true }),
                                 )
                                 .catch((err) => toastError("Failed to copy: " + err))
                         }

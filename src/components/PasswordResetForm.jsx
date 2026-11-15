@@ -22,7 +22,7 @@ export const PasswordResetForm = observer(({ tokenHash, email, onInvalidLink }) 
         setSubmitting(true);
         const result = await userStore.resetPassword(linkUsed ? null : tokenHash, password, email);
         setSubmitting(false);
-        if (result.ok) return toastSuccess("Password updated.", "", { personal: true });
+        if (result.ok) return toastSuccess("Password updated.", "", { silent: true });
 
         toastError(result.error);
         if (result.code === ErrorCode.PASSWORD_REJECTED) setLinkUsed(true);

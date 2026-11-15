@@ -19,16 +19,16 @@ export function setToastListener(listener) {
  */
 
 /**
- * Success toasts are logged to the board history, unless `personal` (e.g. copied to clipboard).
+ * Success toasts are logged to the board history, unless `silent` (e.g. copied to clipboard).
  * @param {string} message
  * @param {string} consoleMessage
- * @param {{ gameLink?: GameLink, personal?: boolean }} options
+ * @param {{ gameLink?: GameLink, silent?: boolean }} options
  * @returns {true}
  */
-export async function toastSuccess(message, consoleMessage = "", { gameLink, personal } = {}) {
+export async function toastSuccess(message, consoleMessage = "", { gameLink, silent } = {}) {
     if (!silentToasts) {
         toast.success(message);
-        if (!personal) toastListener?.(message, gameLink ?? null);
+        if (!silent) toastListener?.(message, gameLink ?? null);
         if (consoleMessage) console.log(consoleMessage);
     }
     return true;

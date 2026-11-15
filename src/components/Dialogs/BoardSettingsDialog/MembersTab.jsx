@@ -151,20 +151,15 @@ export const MembersTab = observer(() => {
 
     return (
         <>
-            <div className="dialog-callout">
-                <label>Board Link</label>
-                <div className="link-copy-row">
-                    <input readOnly value={boardLink} onFocus={(e) => e.target.select()} />
-                    <Button
-                        variant="secondary"
-                        className="square-button"
-                        onClick={() => copyToClipboard(boardLink, "Board link copied!")}
-                    >
-                        <MdContentCopy />
-                    </Button>
-                </div>
+            <div className="dialog-callout width-fit">
+                <label>Guests</label>
                 <small>
-                    Anyone who already has a login below can use this to jump to this board.
+                    Guests get access to their Friend tag through a unique link.
+                    <br />
+                    <br />
+                    This lets friends see the board, and manage only themselves in it,
+                    <br />
+                    without them needing to create Playfrens accounts.
                 </small>
             </div>
 
@@ -231,15 +226,7 @@ export const MembersTab = observer(() => {
 
             {isOwner && (
                 <>
-                    <div className="separator" />
                     <div className="new-guest-section">
-                        <div className="dialog-callout">
-                            <label>Create New Guest</label>
-                            <small>
-                                Guest logins let others participate in this board, without making a
-                                regular account
-                            </small>
-                        </div>
                         {showCreateForm ? (
                             <>
                                 <fieldset>

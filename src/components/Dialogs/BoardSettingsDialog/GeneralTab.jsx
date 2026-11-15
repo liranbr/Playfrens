@@ -180,10 +180,7 @@ const DeleteBoardButton = ({ board, closeDialog }) => {
     if (isOnlyBoard) {
         return (
             <div className="dialog-callout">
-                <small>
-                    This is your only board, so it can&apos;t be deleted. Create another one first
-                    if you want to get rid of this one.
-                </small>
+                <small>This is your only board, so it can&apos;t be deleted.</small>
             </div>
         );
     }

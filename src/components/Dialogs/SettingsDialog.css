@@ -34,9 +34,8 @@
         flex: 1;
         min-height: 0; /* flex child won't shrink below its content height */
         overflow-y: auto;
-        scrollbar-gutter: stable;
+        scrollbar-gutter: stable both-edges;
         padding-top: 1rem; /* breathing room below the tab strip */
-        padding-right: 0.25rem; /* for scrollbar-gutter*/
     }
 
     .settings-tab {
@@ -55,4 +54,3 @@
         opacity: 0.7;
     }
 }
-

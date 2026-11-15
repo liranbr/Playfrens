@@ -1,4 +1,5 @@
 .rx-dialog.board-settings-dialog {
+    padding: 1.25rem;
     .default-filters-buttons {
         display: flex;
         gap: 0.75rem;

@@ -206,3 +206,7 @@ input[type="checkbox"] {
         font-weight: 500;
     }
 }
+
+.width-fit {
+    width: fit-content;
+}

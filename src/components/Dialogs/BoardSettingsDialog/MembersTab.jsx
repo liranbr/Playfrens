@@ -97,8 +97,12 @@ export const MembersTab = observer(() => {
     }
 
     async function handleCreate() {
+        if (creating || !newUsername.trim()) return;
         const passwordTooShort = newPassword && newPassword.length < GUEST_PASSWORD_MIN_LENGTH;
-        if (creating || !newUsername.trim() || passwordTooShort) return;
+        if (passwordTooShort) {
+            toastError(`Password must be at least ${GUEST_PASSWORD_MIN_LENGTH} characters.`);
+            return;
+        }
         setCreating(true);
         try {
             const result = await createBoardGuest(

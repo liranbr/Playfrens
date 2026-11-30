@@ -65,7 +65,7 @@ const makeFiltersText = () => {
                     const tagNames = Array.from(tagSets[tagType]).map(
                         (id) => globalDataStore.getTagByID(id, tagType).name,
                     );
-                    selectedTagsText.push(`* ${tagPlural} [${tagNames.join(", ")}]`);
+                    selectedTagsText.push(`* ${tagPlural}: **${tagNames.join(", ")}**`);
                 }
             }
             currentFilters.push(filterText, ...selectedTagsText);

@@ -7,7 +7,7 @@ class UserSettings {
     tagHoverGameHighlight = {
         default: "darken",
         title: "Tag Hover Highlight",
-        description: "Highlight games when hovering on a sidebar tag",
+        description: "When hovering on a sidebar tag, highlight games that do or don't contain it",
         settingType: "dropdown",
         options: {
             darken: "Darken games without",
@@ -19,12 +19,12 @@ class UserSettings {
     /** @type {SettingObject} */
     tagGameCounterDisplay = {
         default: "countFiltered",
-        title: "Game Count Badge",
-        description: "Show a Game Counter next to each Tag in the Sidebar",
+        title: "Game-count Badge",
+        description: "In the sidebar, each tag shows a counter of how many games contain it",
         settingType: "dropdown",
         options: {
-            countFiltered: "Game Count (of filtered)",
-            countTotal: "Game Count (of total)",
+            countFiltered: "Count in filtered games",
+            countTotal: "Count in all games",
             none: "None",
         },
     };
@@ -37,8 +37,8 @@ class UserSettings {
         settingType: "dropdown",
         options: {
             hideMissing: "Hide Missing",
-            hide: "Hide All",
             showAll: "Show All",
+            hide: "None",
         },
     };
 
@@ -101,4 +101,3 @@ class UserSettings {
 }
 
 export { UserSettings };
-

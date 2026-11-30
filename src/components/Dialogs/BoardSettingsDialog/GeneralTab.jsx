@@ -126,8 +126,8 @@ const PublicLinkSetting = observer(({ board }) => {
         <>
             {/* This component is not in BoardSettings so it cannot use the SettingObject, to-do move?... should we even move it? */}
             <Item
-                title="Read-Only Link"
-                description="Anyone with the board link can view it, but can't change anything, unless granted access"
+                title="Anyone with the link can view"
+                description="Anyone with the link can view the board, but can't change anything, unless granted access"
             >
                 <Toggle
                     name="togglePublicReadOnly"

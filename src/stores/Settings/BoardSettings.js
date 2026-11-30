@@ -33,7 +33,7 @@ class BoardSettings {
         options: {
             name: "Name",
             countFiltered: "Game Count (Filtered)",
-            countTotal: "Game Count (Total)",
+            countTotal: "Game Count (All)",
             custom: "Custom (drag to rearrange)",
         },
     };

@@ -18,8 +18,11 @@ export const AppearanceTab = observer(() => {
             <Section title="Games Grid" subtitle="Layout of the game cards">
                 <Setting setting={user.gamesGridCardWidth} />
                 <Setting setting={user.toggleCompactGameGrid} />
-                <Setting setting={user.toggleHideGameStoreButtons} />
                 <Setting setting={user.hideMatureContent} />
+            </Section>
+
+            <Section title="Game Page" subtitle="The expanded view of a game">
+                <Setting setting={user.toggleHideGameStoreButtons} />
             </Section>
 
             <Section title="Accessability">
@@ -29,4 +32,3 @@ export const AppearanceTab = observer(() => {
         </>
     );
 });
-

@@ -329,7 +329,7 @@ async function ensureLinkedFriendTag(board, accountId, displayName) {
     const tagJson = {
         type: "friend",
         id: uuidv4(),
-        name: displayName,
+        name: (displayName ?? "").trim().slice(0, STRING_LIMITS.TAG_NAME) || "Me",
         steamID: "",
         iconURL: "",
         linkedAccountIds: [accountId],

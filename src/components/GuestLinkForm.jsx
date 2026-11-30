@@ -52,13 +52,14 @@ export const GuestLinkForm = observer(({ targetBoard, token, onExit }) => {
                     Continue as {guest.displayName}
                 </Button>
             </div>
-            <div className="email-auth-toggles">
-                <button type="button" className="link-like" onClick={onExit}>
-                    {userStore.userInfo
-                        ? `Stay signed in as ${userStore.userInfo.displayName}`
-                        : "Sign in with a password instead"}
-                </button>
-            </div>
+            {
+                userStore.userInfo &&
+                <div className="email-auth-toggles">
+                    <button type="button" className="link-like" onClick={onExit}>
+                        {`Stay signed in as ${userStore.userInfo.displayName}`}
+                    </button>
+                </div>
+            }
         </CardPageLayout>
     );
 });

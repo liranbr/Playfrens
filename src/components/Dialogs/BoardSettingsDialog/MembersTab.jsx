@@ -161,7 +161,7 @@ export const MembersTab = observer(() => {
                 activeBoard={activeBoard}
                 guest={user}
                 isOwner={isOwner}
-                onChangePassword={() => setEditingPasswordFor(user.id)}
+                onSetPassword={() => setEditingPasswordFor(user.id)}
                 onRemoved={refresh}
             />
         );
@@ -375,7 +375,7 @@ const GuestPasswordField = ({ boardId, guest, onDone }) => {
 };
 
 // Everything except copying the link, guests only get Change password for themselves.
-const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onChangePassword, onRemoved }) => {
+const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onSetPassword, onRemoved }) => {
     const [open, setOpen] = useState(false);
     const name = guest.displayName;
 
@@ -430,12 +430,12 @@ const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onChangePassword, onR
                     </Dropdown.Item>
                 </>
             )}
-            <Dropdown.Item onSelect={onChangePassword}>
-                <MdPassword /> Change password
+            <Dropdown.Item onSelect={onSetPassword}>
+                <MdPassword /> Set password
             </Dropdown.Item>
             {isOwner && (
                 <>
-                    {/** @SamiSha99 Change password does the same thing, perhaps we can utilize it somehwere else? */}
+                    {/** @SamiSha99 Set password does the same thing, perhaps we can utilize it somehwere else? */}
                     {/*                     
                     <Dropdown.Item
                         onSelect={() =>

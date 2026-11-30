@@ -111,7 +111,10 @@ export const SidebarTagButton = observer(({ tag, isOwn = false }) => {
             >
                 <span className="tag-name-wrapper">
                     {tag.type === tagTypes.friend && <FriendAvatar iconURL={tag.iconURL} />}
-                    <span className="tag-name">{tag.name}</span>
+                    <span className="tag-name">
+                        {tag.name}
+                        {isOwn && " (You)"}
+                    </span>
                 </span>
                 <label>{gameCounter !== 0 ? gameCounter : ""}</label>
                 {canDrag && <RxDragHandleHorizontal className="hover-drag-indicator" />}

@@ -83,6 +83,7 @@ const GPTagButton = observer(({ party, tag }) => {
     const { isOwner, isReadOnly } = useBoardStore();
     // Friend tags linked to an account can only be managed by the owner or an assigned account
     const canManage = !isReadOnly && tag.isManageableBy({ accountId: userInfo?.id, isOwner });
+    const isOwn = !!userInfo?.isGuest && !!tag.linkedAccountIds?.includes(userInfo.id);
     const handleRemove = () => {
         party.removeTag(tag);
         updateTagBothGameCounters(tag);
@@ -108,7 +109,10 @@ const GPTagButton = observer(({ party, tag }) => {
             <span role="button" className="tag-button" draggable="true">
                 <span className="tag-name-wrapper">
                     {tag.type === tagTypes.friend && <FriendAvatar iconURL={tag.iconURL} />}
-                    <span className="tag-name">{tag.name}</span>
+                    <span className="tag-name">
+                        {tag.name}
+                        {isOwn && " (You)"}
+                    </span>
                 </span>
             </span>
 

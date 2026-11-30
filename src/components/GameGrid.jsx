@@ -26,7 +26,7 @@ const GameCard = observer(({ game }) => {
     const { userInfo } = useUserStore();
     const { isOwner, isReadOnly } = useBoardStore();
     const { user } = useSettingsStore();
-    const blurCover = user.hideMatureContent.value && (game.isAdult || game.coverIsAdult);
+    const blurCover = user.hideExplicitContent.value && (game.isAdult || game.coverIsAdult);
     const hasPartyWithoutTag = (tag) => game.parties.some((party) => !party.hasTag(tag));
     const allPartiesHaveTag = (tag) => !hasPartyWithoutTag(tag);
 

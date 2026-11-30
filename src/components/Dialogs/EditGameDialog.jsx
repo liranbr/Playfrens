@@ -382,7 +382,7 @@ function CoversGallery({
         sgdbTitle,
     } = useContext(GameEntryContext);
     const { board, user } = useSettingsStore();
-    const blurNsfwCovers = user.hideMatureContent.value;
+    const blurNsfwCovers = user.hideExplicitContent.value;
     const currentCoverImage = () => {
         return {
             url: coverImageURL,

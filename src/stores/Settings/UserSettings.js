@@ -63,16 +63,16 @@ class UserSettings {
     /** @type {SettingObject} */
     toggleHideGameStoreButtons = {
         default: false,
-        title: "Obscure Game Platform Actions",
+        title: "Obscure Steam Game Actions",
         description:
-            "In a Game Page, hide the 'Play' and 'Store Page' buttons unless cover art is hovered on",
+            "In a Game Page, only show the Steam 'Play' and 'Store Page' buttons when hovering on the cover",
         settingType: "toggle",
     };
 
-    hideMatureContent = {
+    hideExplicitContent = {
         default: true,
-        title: "Blur Mature Content",
-        description: "Make games that are marked as Adult content blurred until interacted with.",
+        title: "Blur explicit content",
+        description: "Make games that are marked as Adult content blurred until interacted with",
         settingType: "toggle",
     };
 
@@ -89,7 +89,7 @@ class UserSettings {
     /** @type {SettingObject} */
     reduceMotion = {
         default: "system",
-        title: "Reduce Motion",
+        title: "Reduced Motion",
         description: "Turns off animations and transitions",
         settingType: "dropdown",
         options: {

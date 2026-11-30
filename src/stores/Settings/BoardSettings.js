@@ -80,8 +80,8 @@ class BoardSettings {
     /** @type {SettingObject} */
     toggleShowMatureContent = {
         default: false,
-        title: "Show Explicit Content",
-        description: "Include explicit/adult-only games when adding games",
+        title: "Can Add Explicit Content",
+        description: "Include explicit/adult-only games when importing or searching for games",
         info: "Only affects games whose main content is explicit sexual material. Games with general mature themes, violence, or occasional nudity aren't hidden by this.",
         settingType: "toggle",
     };

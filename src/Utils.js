@@ -335,3 +335,17 @@ export function pickFile(onPick, accept = "") {
     document.body.appendChild(input);
     input.click();
 }
+
+/**
+ * Copy text to the client's clipboard.
+ * @param {string} text - The text we want to copy
+ * @param {string} message  - Success message for {@link toastSuccess}.
+ */
+export async function copyToClipboard(text, message) {
+    try {
+        await navigator.clipboard.writeText(text);
+        toastSuccess(message, "", { silent: true });
+    } catch (err) {
+        toastError("Failed to copy: " + err);
+    }
+}

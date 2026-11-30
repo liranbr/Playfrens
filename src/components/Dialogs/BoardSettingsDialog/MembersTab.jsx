@@ -6,7 +6,7 @@ import {
     MdClose,
     MdContentCopy,
     MdDelete,
-    MdLogout,
+    // MdLogout,
     MdMoreVert,
     MdPassword,
     MdPerson,
@@ -24,18 +24,21 @@ import {
     removeBoardGuest,
     replaceBoardGuestLoginLink,
     setBoardGuestPassword,
-    signOutBoardGuest,
+    // signOutBoardGuest,
 } from "@/APIUtils.js";
 import { GUEST_PASSWORD_MIN_LENGTH } from "#shared/boardLimits.js";
-import { toastError, toastSuccess } from "@/Utils";
+import { copyToClipboard, toastError, toastSuccess } from "@/Utils";
 import { Section } from "@/components/common/Settings/index.js";
 
-async function copyToClipboard(text, message) {
+
+// No password here, it isn't stored.
+async function handleCopyLink(guest, boardId, activeBoard) {
     try {
-        await navigator.clipboard.writeText(text);
-        toastSuccess(message, "", { silent: true });
+        const { token } = await getBoardGuestLoginLink(boardId, guest.id);
+        const text = buildGuestInvite(activeBoard, guest.username, token);
+        await copyToClipboard(text, `Login link for ${guest.displayName} copied!`);
     } catch (err) {
-        toastError("Failed to copy: " + err);
+        toastError(err.message);
     }
 }
 
@@ -54,11 +57,9 @@ function buildGuestInvite(board, username, token, password) {
 
 // Lists this board's users and, if you're the owner, lets you create or remove guest logins.
 export const MembersTab = observer(() => {
-    const boardId = globalBoardStore.activeBoardId;
-    const activeBoard = globalBoardStore.activeBoard;
-    const isOwner = globalBoardStore.isOwner;
-
+    const { activeBoardId: boardId, activeBoard, isOwner } = globalBoardStore;
     const cached = globalBoardStore.getCachedUsers(boardId);
+
     const [users, setUsers] = useState(cached ?? []);
     const [loading, setLoading] = useState(cached === null);
     const [creating, setCreating] = useState(false);
@@ -141,25 +142,13 @@ export const MembersTab = observer(() => {
             handleCreate();
         }
     };
-
-    // No password here, it isn't stored.
-    async function handleCopyLink(guest) {
-        try {
-            const { token } = await getBoardGuestLoginLink(boardId, guest.id);
-            const text = buildGuestInvite(activeBoard, guest.username, token);
-            await copyToClipboard(text, `Login link for ${guest.displayName} copied!`);
-        } catch (err) {
-            toastError(err.message);
-        }
-    }
-
     const CopyLinkButton = ({ user }) => {
         return (
             <SimpleTooltip message="Copy login link">
                 <IconButton
                     icon={<MdContentCopy />}
                     aria-label={`Copy login link for ${user.displayName}`}
-                    onClick={() => handleCopyLink(user)}
+                    onClick={() => handleCopyLink(user, boardId, activeBoard)}
                 />
             </SimpleTooltip>
         );
@@ -169,6 +158,7 @@ export const MembersTab = observer(() => {
         return (
             <GuestMenu
                 boardId={boardId}
+                activeBoard={activeBoard}
                 guest={user}
                 isOwner={isOwner}
                 onChangePassword={() => setEditingPasswordFor(user.id)}
@@ -219,8 +209,8 @@ export const MembersTab = observer(() => {
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                    <GuestMenuButton user={user} />
-                                                )}
+                                                        <GuestMenuButton user={user} />
+                                                    )}
                                             </>
                                         )}
                                     </div>
@@ -385,7 +375,7 @@ const GuestPasswordField = ({ boardId, guest, onDone }) => {
 };
 
 // Everything except copying the link, guests only get Change password for themselves.
-const GuestMenu = ({ boardId, guest, isOwner, onChangePassword, onRemoved }) => {
+const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onChangePassword, onRemoved }) => {
     const [open, setOpen] = useState(false);
     const name = guest.displayName;
 
@@ -423,23 +413,30 @@ const GuestMenu = ({ boardId, guest, isOwner, onChangePassword, onRemoved }) => 
             align="end"
         >
             {isOwner && (
-                <Dropdown.Item
-                    onSelect={() =>
-                        confirmThen(
-                            `Make a new login link for ${name}? Their current link stops working.`,
-                            () => replaceBoardGuestLoginLink(boardId, guest.id),
-                            `Replaced ${name}'s login link`,
-                        )
-                    }
-                >
-                    <MdAutorenew /> Replace login link
-                </Dropdown.Item>
+                <>
+                    <Dropdown.Item onSelect={() => handleCopyLink(guest, boardId, activeBoard)}>
+                        <MdContentCopy /> {`Copy login link`}
+                    </Dropdown.Item>
+                    <Dropdown.Item
+                        onSelect={() =>
+                            confirmThen(
+                                `Make a new login link for ${name}? Their current link stops working.`,
+                                () => replaceBoardGuestLoginLink(boardId, guest.id),
+                                `Replaced ${name}'s login link`,
+                            )
+                        }
+                    >
+                        <MdAutorenew /> Replace login link
+                    </Dropdown.Item>
+                </>
             )}
             <Dropdown.Item onSelect={onChangePassword}>
                 <MdPassword /> Change password
             </Dropdown.Item>
             {isOwner && (
                 <>
+                    {/** @SamiSha99 Change password does the same thing, perhaps we can utilize it somehwere else? */}
+                    {/*                     
                     <Dropdown.Item
                         onSelect={() =>
                             confirmThen(
@@ -450,7 +447,8 @@ const GuestMenu = ({ boardId, guest, isOwner, onChangePassword, onRemoved }) => 
                         }
                     >
                         <MdLogout /> Sign out everywhere
-                    </Dropdown.Item>
+                    </Dropdown.Item> 
+                    */}
                     <Dropdown.Separator />
                     <Dropdown.Item
                         data-danger

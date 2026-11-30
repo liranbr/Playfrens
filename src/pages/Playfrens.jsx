@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import * as Avatar from "@radix-ui/react-avatar";
 import {
     MdClose,
@@ -203,6 +203,13 @@ const Playfrens = observer(() => {
     const { loading, userInfo } = userStore;
     const boardStore = useBoardStore();
     const { shortId, guestName } = useParams();
+    const navigate = useNavigate();
+    const activeShortId = boardStore.activeBoard?.shortId;
+
+    // Shows shortId in link, /board -> /board/<shortId> 
+    useEffect(() => {
+        if (!shortId && activeShortId) navigate(`/board/${activeShortId}`, { replace: true });
+    }, [shortId, activeShortId, navigate]);
 
     // switch if it names a different board you
     useEffect(() => {

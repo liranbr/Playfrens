@@ -176,7 +176,8 @@ export class BoardStore {
     switchBoard(boardId) {
         if (boardId === this.activeBoardId) return;
         saveToStorage(LAST_BOARD_STORAGE_KEY, boardId);
-        window.location.assign("/board");
+        const shortId = this.boards.find((b) => b.id === boardId)?.shortId;
+        window.location.assign(shortId ? `/board/${shortId}` : "/board");
     }
 
     /**

@@ -34,7 +34,7 @@ export const GuestLinkForm = observer(({ targetBoard, token, onExit }) => {
             return;
         }
         // Full reload to start fresh as the guest.
-        window.location.replace(`/app/${targetBoard}`);
+        window.location.replace(`/board/${targetBoard}`);
     }
 
     if (!guest) return <div className="loading-page">Loading...</div>;

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useParams } from "react-router-dom";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import "./App.css";
 import { ToastContainer } from "react-toastify";
@@ -61,6 +61,12 @@ function useScrollbarMeasure() {
     }, []);
 }
 
+// /app/<shortId> -> /board/<shortId>
+function AppToBoardRedirect() {
+    const { shortId } = useParams();
+    return <Navigate to={shortId ? `/board/${shortId}` : "/board"} replace />;
+}
+
 export default function App() {
     useScrollbarMeasure();
 
@@ -70,8 +76,8 @@ export default function App() {
                 <Suspense fallback={null}>
                     <Routes>
                         <Route index element={<Home />} />
-                        <Route path="/app/:shortId?" element={<Playfrens />} />
-                        <Route path="/board/:shortId" element={<Playfrens />} />
+                        <Route path="/app/:shortId?" element={<AppToBoardRedirect />} />
+                        <Route path="/board/:shortId?" element={<Playfrens />} />
                         <Route path="/board/:shortId/:guestName" element={<Playfrens />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/login/callback" element={<EmailCallback />} />

@@ -30,4 +30,4 @@ export { GuestLinkForm } from "./GuestLinkForm.jsx";
 // export { EmblaCarousel } from "./EmblaCarousel.jsx";
 // Not importing the Carousel here, it's only used in the homepage, so that imports it directly.
 // That means, with lazy loading, we avoid evaluating this whole barrel (which cascades to the Stores barrel) from the homepage,
-// and avoid loading the carousel media when loading the login/app pages
+// and avoid loading the carousel media when loading the login/board pages

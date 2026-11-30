@@ -40,7 +40,7 @@ const Login = observer(() => {
             <GuestLinkForm targetBoard={targetBoard} token={guestLinkToken} onExit={exitLinkMode} />
         );
     }
-    if (userInfo) return <Navigate to={targetBoard ? `/app/${targetBoard}` : "/app"} replace />;
+    if (userInfo) return <Navigate to={targetBoard ? `/board/${targetBoard}` : "/board"} replace />;
 
     if (window.location.search.includes("failed=true")) toastError("Login failed.");
 

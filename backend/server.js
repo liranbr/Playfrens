@@ -139,7 +139,7 @@ httpServer.listen(env.BACKEND_PORT, env.DOMAIN, () => {
     console.log(
         `${success} Playfrens server running :)${Reset}\n` +
             `  ${FgCyan}[_]${Reset}     ${url}${baseURL}${Reset}\n` +
-            `  ${FgCyan}[App]${Reset}   ${url}${baseURL}/app${Reset}\n` +
+            `  ${FgCyan}[Board]${Reset} ${url}${baseURL}/board${Reset}\n` +
             `  ${FgCyan}[Login]${Reset} ${url}${baseURL}/login${Reset}`,
     );
 });

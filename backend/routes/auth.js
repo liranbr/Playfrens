@@ -63,7 +63,7 @@ async function loginCallback(req, res) {
     );
     const board = req.session.pendingBoardRedirect;
     delete req.session.pendingBoardRedirect;
-    res.redirect(board ? `/app/${board}` : "/app");
+    res.redirect(board ? `/board/${board}` : "/board");
 }
 
 function authCallback(provider) {

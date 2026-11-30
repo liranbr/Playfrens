@@ -25,7 +25,7 @@ const LAST_BOARD_STORAGE_KEY = "last-active-board-id";
 /** Tracks which boards the user can access and which one is active. */
 export class BoardStore {
     /**
-     * Boards the user can access, from listBoards(). shortId is used in /app/<shortId> URLs.
+     * Boards the user can access, from listBoards(). shortId is used in /board/<shortId> URLs.
      * @type {{
      *     id: string,
      *     shortId: string,
@@ -176,7 +176,7 @@ export class BoardStore {
     switchBoard(boardId) {
         if (boardId === this.activeBoardId) return;
         saveToStorage(LAST_BOARD_STORAGE_KEY, boardId);
-        window.location.assign("/app");
+        window.location.assign("/board");
     }
 
     /**
@@ -242,7 +242,7 @@ export class BoardStore {
 
         const next = this.boards[0];
         if (next) this.switchBoard(next.id);
-        else window.location.assign("/app"); // shouldn't happen - see above
+        else window.location.assign("/board"); // shouldn't happen - see above
     }
 
     /** Loads the active board's data and subscribes to its live updates. */
@@ -259,7 +259,7 @@ export class BoardStore {
         subscribeToBoard(this.activeBoardId);
     }
 
-    /** @returns {string | null} the id or shortId from /app/<id> or /board/<id> */
+    /** @returns {string | null} the id or shortId from /board/<id> */
     getRequestedBoardIdFromURL() {
         const match = window.location.pathname.match(/^\/(?:app|board)\/([^/]+)/);
         return match ? decodeURIComponent(match[1]) : null;

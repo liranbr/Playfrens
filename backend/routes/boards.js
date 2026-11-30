@@ -43,7 +43,7 @@ async function listBoards(req, res) {
 
     const list = boards.map((b) => ({
         id: b.id,
-        shortId: b.short_id, // used to build the /app/<shortId> URL instead of the raw UUID
+        shortId: b.short_id, // used to build the /board/<shortId> URL instead of the raw UUID
         role: b.owner_id === userId ? "owner" : "guest",
         isPublic: b.is_public === true,
         owner: {

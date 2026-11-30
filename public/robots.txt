@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /app
+Disallow: /board
 Allow: /
 
 Sitemap: https://playfrens.com/sitemap.xml

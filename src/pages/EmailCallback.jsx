@@ -71,7 +71,7 @@ const EmailCallback = observer(() => {
         setSubmitting(false);
     }
 
-    if (userStore.userInfo) return <Navigate to="/app" replace />;
+    if (userStore.userInfo) return <Navigate to="/board" replace />;
     if (status === "failed") return <Navigate to="/login?failed=true" replace />;
     if (status === "reset") {
         return (

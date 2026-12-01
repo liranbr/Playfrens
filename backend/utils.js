@@ -59,6 +59,22 @@ export function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Turns a name into a login safe handle, e.g. "Sa m   i 👋" -> "sa-m-i".
+ * @param {string} name
+ * @returns {string}
+ */
+export function slugifyUsername(name) {
+    return (name ?? "")
+        .normalize("NFKD")
+        .trim()
+        .toLowerCase()
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 24);
+}
+
 export async function isImageUrlValid(url) {
     try {
         const res = await fetch(url, { method: "HEAD" });
@@ -88,3 +104,4 @@ export function logRoutes(prefix, router, label) {
         }
     }
 }
+

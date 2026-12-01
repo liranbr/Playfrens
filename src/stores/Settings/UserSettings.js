@@ -1,6 +1,6 @@
-/** @typedef {import("../SettingsStore.js").SettingObject} SettingObject */
+/** @import { SettingObject } from "../SettingsStore.js" */
 
-/** @typedef {import("#shared/accountSettings.js").ACCOUNT_SETTINGS_KEYS} ACCOUNT_SETTINGS_KEYS */
+/** @import { ACCOUNT_SETTINGS_KEYS } from "#shared/accountSettings.js" */
 /** Saved per account. Keys must match {@link ACCOUNT_SETTINGS_KEYS} */
 class UserSettings {
     /** @type {SettingObject} */

@@ -1,6 +1,6 @@
 import { tagTypes } from "@/models";
 
-/** @typedef {import("../SettingsStore.js").SettingObject} SettingObject */
+/** @import { SettingObject } from "../SettingsStore.js" */
 
 /** Saved with the board. Object defaults hold one value per tag type. */
 class BoardSettings {

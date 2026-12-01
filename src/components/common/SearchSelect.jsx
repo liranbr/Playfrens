@@ -12,6 +12,7 @@ import "./SearchSelect.css";
  *   value: string,
  *   onValueChange: (string) => void,
  *   onSelect: (string) => void,
+ *   renderOption?: (option) => React.ReactNode,
  * } & React.InputHTMLAttributes} props
  * @returns {JSX.Element}
  */
@@ -22,6 +23,7 @@ export function SearchSelect({
     value,
     onValueChange,
     onSelect,
+    renderOption = (option) => option.name,
     ...inputRest
 }) {
     const [internalQuery, setInternalQuery] = useState(defaultValue);
@@ -137,7 +139,7 @@ export function SearchSelect({
                                 key={option.name + "-id-" + option.id}
                                 onClick={() => handleOptionClick(option)}
                             >
-                                {option.name}
+                                {renderOption(option)}
                             </li>
                         ))}
                     </ul>

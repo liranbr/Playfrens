@@ -15,8 +15,17 @@ import {
     MdVisibility,
     MdVisibilityOff,
 } from "react-icons/md";
-import { Button, Dropdown, IconButton, LabelBadge, SimpleTooltip } from "@/components";
-import { Dialogs, globalBoardStore, globalDialogStore, userStore } from "@/stores";
+import {
+    Button,
+    Dropdown,
+    FriendAvatar,
+    IconButton,
+    LabelBadge,
+    SearchSelect,
+    SimpleTooltip,
+} from "@/components";
+import { tagTypes } from "@/models";
+import { Dialogs, globalBoardStore, globalDialogStore, useDataStore, userStore } from "@/stores";
 import {
     createBoardGuest,
     getBoardGuestLoginLink,
@@ -29,7 +38,6 @@ import {
 import { GUEST_PASSWORD_MIN_LENGTH } from "#shared/boardLimits.js";
 import { copyToClipboard, toastError, toastSuccess } from "@/Utils";
 import { Section } from "@/components/common/Settings/index.js";
-
 
 // No password here, it isn't stored.
 async function handleCopyLink(guest, boardId, activeBoard) {
@@ -59,15 +67,18 @@ function buildGuestInvite(board, username, token, password) {
 export const MembersTab = observer(() => {
     const { activeBoardId: boardId, activeBoard, isOwner } = globalBoardStore;
     const cached = globalBoardStore.getCachedUsers(boardId);
+    const dataStore = useDataStore();
 
     const [users, setUsers] = useState(cached ?? []);
     const [loading, setLoading] = useState(cached === null);
     const [creating, setCreating] = useState(false);
     const [showCreateForm, setShowCreateForm] = useState(false);
-    const [newUsername, setNewUsername] = useState("");
+    const [tagQuery, setTagQuery] = useState("");
+    const [pickedTagId, setPickedTagId] = useState(null);
     const [newPassword, setNewPassword] = useState("");
-    const [latestInvite, setLatestInvite] = useState(null); // { username, password, text }
+    const [latestInvite, setLatestInvite] = useState(null); // { username, displayName, password, text }
     const [editingPasswordFor, setEditingPasswordFor] = useState(null); // guest id
+    const pickedTag = pickedTagId ? dataStore.allTags[tagTypes.friend].get(pickedTagId) : null;
 
     async function refresh() {
         setLoading(true);
@@ -93,12 +104,14 @@ export const MembersTab = observer(() => {
 
     function closeCreateForm() {
         setShowCreateForm(false);
-        setNewUsername("");
+        setTagQuery("");
+        setPickedTagId(null);
         setNewPassword("");
     }
 
     async function handleCreate() {
-        if (creating || !newUsername.trim()) return;
+        const tagName = tagQuery.trim();
+        if (creating || (!pickedTagId && !tagName)) return;
         const passwordTooShort = newPassword && newPassword.length < GUEST_PASSWORD_MIN_LENGTH;
         if (passwordTooShort) {
             toastError(`Password must be at least ${GUEST_PASSWORD_MIN_LENGTH} characters.`);
@@ -108,12 +121,13 @@ export const MembersTab = observer(() => {
         try {
             const result = await createBoardGuest(
                 boardId,
-                newUsername.trim(),
+                pickedTagId ? { tagId: pickedTagId } : { tagName },
                 newPassword || undefined,
             );
-            const { username } = result.guest;
+            const { username, displayName } = result.guest;
             setLatestInvite({
                 username,
+                displayName,
                 password: result.password,
                 text: buildGuestInvite(
                     activeBoard,
@@ -128,7 +142,7 @@ export const MembersTab = observer(() => {
             closeCreateForm();
             await refresh();
             await globalBoardStore.refreshBoardsList();
-            toastSuccess(`Created a login for ${result.guest.displayName}`);
+            toastSuccess(`Created a login for ${displayName}`);
         } catch (err) {
             toastError(err.message);
         } finally {
@@ -209,8 +223,8 @@ export const MembersTab = observer(() => {
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                        <GuestMenuButton user={user} />
-                                                    )}
+                                                    <GuestMenuButton user={user} />
+                                                )}
                                             </>
                                         )}
                                     </div>
@@ -226,13 +240,57 @@ export const MembersTab = observer(() => {
                         {showCreateForm ? (
                             <>
                                 <fieldset>
-                                    <label>New Guest&apos;s Username</label>
-                                    <input
-                                        value={newUsername}
-                                        onChange={(e) => setNewUsername(e.target.value)}
-                                        onKeyDown={saveOnEnter}
-                                        autoFocus
-                                    />
+                                    <label>New Guest&apos;s Friend Tag</label>
+                                    <div className="guest-tag-picker-row">
+                                        <SearchSelect
+                                            placeholder="Search or create a friend tag..."
+                                            value={tagQuery}
+                                            onValueChange={(value) => {
+                                                setTagQuery(value);
+                                                setPickedTagId(null);
+                                            }}
+                                            onQuery={(query, setResults) => {
+                                                const needle = query.trim().toLowerCase();
+                                                const friends = [
+                                                    ...dataStore.allTags[tagTypes.friend].values(),
+                                                ];
+                                                setResults(
+                                                    friends
+                                                        .filter(
+                                                            (tag) => !tag.linkedAccountIds?.length,
+                                                        )
+                                                        .filter((tag) =>
+                                                            tag.name.toLowerCase().includes(needle),
+                                                        )
+                                                        .map((tag) => ({
+                                                            id: tag.id,
+                                                            name: tag.name,
+                                                            iconURL: tag.iconURL,
+                                                        })),
+                                                );
+                                            }}
+                                            renderOption={(option) => (
+                                                <span className="list-item-icon-row">
+                                                    <FriendAvatar
+                                                        iconURL={option.iconURL}
+                                                        ignoreDisplaySetting
+                                                    />
+                                                    {option.name}
+                                                </span>
+                                            )}
+                                            onSelect={(option) => {
+                                                setPickedTagId(option.id);
+                                                setTagQuery(option.name);
+                                            }}
+                                            onKeyDown={saveOnEnter}
+                                            autoFocus
+                                        />
+                                        <FriendAvatar
+                                            iconURL={pickedTag?.iconURL}
+                                            className="guest-tag-picker-preview"
+                                            ignoreDisplaySetting
+                                        />
+                                    </div>
                                     <label>
                                         Password
                                         <LabelBadge />
@@ -248,7 +306,7 @@ export const MembersTab = observer(() => {
                                 <div className="new-guest-actions">
                                     <Button
                                         variant="primary"
-                                        disabled={creating}
+                                        disabled={creating || (!pickedTagId && !tagQuery.trim())}
                                         onClick={handleCreate}
                                     >
                                         Create login
@@ -274,7 +332,7 @@ export const MembersTab = observer(() => {
                     {latestInvite && (
                         <div className="dialog-callout">
                             <b>
-                                Share this with {latestInvite.username}
+                                Share this with {latestInvite.displayName}
                                 {latestInvite.password && " now, the password won't be shown again"}
                                 .
                             </b>
@@ -469,3 +527,4 @@ const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onSetPassword, onRemo
         </Dropdown>
     );
 };
+

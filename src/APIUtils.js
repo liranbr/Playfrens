@@ -283,13 +283,16 @@ export async function listBoardUsers(boardId) {
     return users;
 }
 
-/** Returns { guest, password, loginLink }, password and loginLink are only shown once here. */
-export async function createBoardGuest(boardId, username, password) {
+/**
+ * Creates a guest login linked to a friend tag, `tagId` (existing) or `tagName` (creates one).
+ * Returns { guest, password, loginLink }, password and loginLink are only shown once here.
+ */
+export async function createBoardGuest(boardId, { tagId, tagName } = {}, password) {
     const response = await fetch(`/api/boards/${boardId}/guests`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ tagId, tagName, password }),
     });
     const json = await response.json().catch(() => ({}));
     if (!response.ok)

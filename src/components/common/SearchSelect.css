@@ -9,3 +9,10 @@
         background: #695d5d3a;
     }
 }
+
+.list-item-icon-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+

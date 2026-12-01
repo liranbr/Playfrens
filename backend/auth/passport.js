@@ -164,12 +164,13 @@ export async function upsertUser(profile, provider) {
     return user;
 }
 
-// Creates a guest login for a board.
-export async function insertGuest(boardId, username, authUserId) {
+// Creates a guest login for a board. displayName/avatarURL mirror the linked friend tag.
+export async function insertGuest(boardId, username, displayName, avatarURL, authUserId) {
     const { data: guest, error } = await supabase
         .from("guests")
         .insert({
-            display_name: username,
+            display_name: displayName,
+            avatar_url: avatarURL,
             member_username: username,
             home_board_id: boardId,
             auth_user_id: authUserId,
@@ -332,3 +333,4 @@ export function configurePassport() {
         ),
     );
 }
+

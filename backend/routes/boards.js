@@ -25,6 +25,7 @@ import {
 } from "../auth/guestLoginLinks.js";
 import { destroyUserSessions } from "../auth/SupabaseSessionStore.js";
 import { broadcastToBoard, closeUserSockets } from "../ws/boardSocket.js";
+import { slugifyUsername } from "../utils.js";
 import validator from "validator";
 
 // Lists boards the caller can access, their own plus any they've joined.
@@ -371,7 +372,7 @@ async function listBoardUsers(req, res) {
     const { data: guestRows, error: guestsError } = memberIds.length
         ? await supabase
               .from("guests")
-              .select("id, display_name, member_username")
+              .select("id, display_name, avatar_url, member_username")
               .in("id", memberIds)
         : { data: [], error: null };
     if (guestsError)
@@ -388,7 +389,7 @@ async function listBoardUsers(req, res) {
         ...guestRows.map((g) => ({
             id: g.id,
             displayName: g.display_name,
-            avatarURL: null,
+            avatarURL: g.avatar_url,
             username: g.member_username,
             role: "guest",
         })),
@@ -396,15 +397,53 @@ async function listBoardUsers(req, res) {
     return Response.send(res, OK, { users });
 }
 
+// Creates a login user that is sluggified to be safe
+// If a dupe exist, we add a suffix to it just in case.
+async function deriveGuestUsername(boardId, tagName) {
+    const base = slugifyUsername(tagName) || "guest";
+    for (let suffix = 1; suffix < 100; suffix++) {
+        const candidate = suffix === 1 ? base : `${base}-${suffix}`;
+        const { data: existing } = await supabase
+            .from("guests")
+            .select("id")
+            .eq("member_username", candidate)
+            .eq("home_board_id", boardId)
+            .maybeSingle();
+        if (!existing) return candidate;
+    }
+    throw new Error("Could not generate a unique username, try again.");
+}
+
 /**
- * Creates a "board guest" login for this board, with a login link and an optional password.
+ * Creates a "board guest" login for this board, linked to a friend tag, with a login link and an
+ * optional password. The tag's name/icon are the guest's identity, picked via `tagId` (an
+ * existing friend tag) or `tagName` (creates a new one).
  */
 async function createGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
-    const { username, password } = req.body;
-    if (!username || typeof username !== "string" || !username.trim()) {
-        return Response.send(res, BAD_REQUEST, { error: "A username is required." });
+    const { tagId, tagName, password } = req.body;
+    const hasTagId = typeof tagId === "string" && tagId.trim().length > 0;
+    const trimmedTagName = typeof tagName === "string" ? tagName.trim() : "";
+    if (!hasTagId && !trimmedTagName) {
+        return Response.send(res, BAD_REQUEST, { error: "A friend tag is required." });
     }
+    if (trimmedTagName && !validator.isLength(trimmedTagName, { max: STRING_LIMITS.TAG_NAME })) {
+        return Response.send(res, BAD_REQUEST, {
+            error: `Tag name must be at most ${STRING_LIMITS.TAG_NAME} characters.`,
+        });
+    }
+
+    let existingTagEntry = null;
+    if (hasTagId) {
+        const allFriends = req.board.board.allFriends ?? [];
+        existingTagEntry = allFriends.find(([id]) => id === tagId);
+        if (!existingTagEntry || existingTagEntry[1]?.type !== "friend") {
+            return Response.send(res, BAD_REQUEST, { error: "That tag doesn't exist." });
+        }
+    }
+    const resolvedTagName = hasTagId ? existingTagEntry[1].name : trimmedTagName;
+    const resolvedTagIconURL = hasTagId ? existingTagEntry[1].iconURL || null : null;
+
     const hasPassword = password !== undefined && password !== null && password !== "";
     if (
         hasPassword &&
@@ -412,19 +451,6 @@ async function createGuest(req, res) {
     ) {
         return Response.send(res, BAD_REQUEST, {
             error: `Password must be at least ${GUEST_PASSWORD_MIN_LENGTH} characters.`,
-        });
-    }
-
-    // Usernames only need to be unique to the board.
-    const { data: existing } = await supabase
-        .from("guests")
-        .select("id")
-        .eq("member_username", username)
-        .eq("home_board_id", req.board.id)
-        .maybeSingle();
-    if (existing) {
-        return Response.send(res, BAD_REQUEST, {
-            error: "That username is already taken on this board.",
         });
     }
 
@@ -441,7 +467,14 @@ async function createGuest(req, res) {
 
     let guest;
     try {
-        guest = await insertGuest(req.board.id, username, created.user.id);
+        const username = await deriveGuestUsername(req.board.id, resolvedTagName);
+        guest = await insertGuest(
+            req.board.id,
+            username,
+            resolvedTagName,
+            resolvedTagIconURL,
+            created.user.id,
+        );
     } catch (err) {
         await supabase.auth.admin.deleteUser(created.user.id).catch(() => {});
         return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
@@ -454,7 +487,12 @@ async function createGuest(req, res) {
     if (guestError) {
         return Response.send(res, INTERNAL_SERVER_ERROR, { error: guestError.message });
     }
-    await ensureLinkedFriendTag(req.board, guest.id, username);
+
+    if (hasTagId) {
+        await linkAccountToTag(req.board, tagId, guest.id);
+    } else {
+        await ensureLinkedFriendTag(req.board, guest.id, resolvedTagName);
+    }
 
     // Not fatal, the owner can make a new link later.
     let loginLink = null;
@@ -466,7 +504,12 @@ async function createGuest(req, res) {
 
     broadcastToBoard(req.board.id, { type: "users-changed" });
     return Response.send(res, OK, {
-        guest: { id: guest.id, displayName: username, username },
+        guest: {
+            id: guest.id,
+            displayName: guest.display_name,
+            avatarURL: guest.avatar_url,
+            username: guest.member_username,
+        },
         // Both shown once here for the inviter to share out-of-band, never stored by us.
         password: hasPassword ? password : null,
         loginLink, // { token }
@@ -590,6 +633,23 @@ async function setGuestPassword(req, res) {
     return Response.send(res, OK, { message: "Password updated" });
 }
 
+async function linkAccountToTag(board, tagId, accountId) {
+    const allFriends = board.board.allFriends ?? [];
+    const entry = allFriends.find(([id]) => id === tagId);
+    if (!entry || entry[1]?.type !== "friend") return null;
+
+    const [, tagJson] = entry;
+    const linkedAccountIds = tagJson.linkedAccountIds ?? [];
+    if (linkedAccountIds.includes(accountId)) return tagJson;
+
+    const updatedTagJson = { ...tagJson, linkedAccountIds: [...linkedAccountIds, accountId] };
+    const updatedFriends = allFriends.map(([id, json]) =>
+        id === tagId ? [id, updatedTagJson] : [id, json],
+    );
+    await persistAndBroadcastFriends(board, updatedFriends);
+    return updatedTagJson;
+}
+
 /**
  * Assigns/unassigns an account onto a friend tag. Owner-only: any account in linkedAccountIds can
  * self-join/leave and manage the tag, so growing/shrinking that list is kept owner-gated.
@@ -607,24 +667,11 @@ async function assignAccountToTag(req, res) {
         return Response.send(res, BAD_REQUEST, { error: "That account isn't on this board." });
     }
 
-    const allFriends = req.board.board.allFriends ?? [];
-    const entry = allFriends.find(([id]) => id === tagId);
-    if (!entry || entry[1]?.type !== "friend") {
-        return Response.send(res, BAD_REQUEST, { error: "That tag doesn't exist." });
-    }
-
-    const [, tagJson] = entry;
-    const linkedAccountIds = tagJson.linkedAccountIds ?? [];
-    if (linkedAccountIds.includes(accountId)) {
-        return Response.send(res, OK, { linkedAccountIds });
-    }
-
     try {
-        const updatedTagJson = { ...tagJson, linkedAccountIds: [...linkedAccountIds, accountId] };
-        const updatedFriends = allFriends.map(([id, json]) =>
-            id === tagId ? [id, updatedTagJson] : [id, json],
-        );
-        await persistAndBroadcastFriends(req.board, updatedFriends);
+        const updatedTagJson = await linkAccountToTag(req.board, tagId, accountId);
+        if (!updatedTagJson) {
+            return Response.send(res, BAD_REQUEST, { error: "That tag doesn't exist." });
+        }
         return Response.send(res, OK, { linkedAccountIds: updatedTagJson.linkedAccountIds });
     } catch (err) {
         return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
@@ -777,3 +824,4 @@ router.delete(
 );
 
 export default router;
+

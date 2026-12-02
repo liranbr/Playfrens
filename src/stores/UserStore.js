@@ -7,7 +7,7 @@ import { debounce, toastError } from "@/Utils";
 export class UserStore {
     /**
      * Only public profile details
-     * @type {{ provider: string, id: string, displayName: string, avatar: string, createdAt: Date, isGuest: boolean }}
+     * @type {{ provider: string, id: string, displayName: string, avatar: string, createdAt: Date, isGuest: boolean } | undefined}
      */
     userInfo = undefined;
     loading = true;

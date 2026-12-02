@@ -1,6 +1,6 @@
 import { usePageMeta } from "@/hooks/usePageMeta.js";
 import "./Contact.css";
-import "../components/common/CardPageLayout.css";
+import "../components/common/CardPage.css";
 
 export default function Contact() {
     usePageMeta({

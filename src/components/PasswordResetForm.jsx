@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useUserStore } from "@/stores";
-import { Button, CardPageLayout } from "@/components";
+import { Button, CardPage } from "@/components";
 import { toastError, toastSuccess } from "@/Utils";
 import { ErrorCode } from "#shared/http.js";
 
@@ -30,7 +30,7 @@ export const PasswordResetForm = observer(({ tokenHash, email, onInvalidLink }) 
     }
 
     return (
-        <CardPageLayout title="Reset password" subtitle="choose a new one">
+        <CardPage.AuthPage title="Reset password" subtitle="choose a new one">
             <form className="email-auth-form" onSubmit={handleSubmit}>
                 <fieldset>
                     {/* For password managers, readOnly since some skip disabled fields. */}
@@ -71,6 +71,6 @@ export const PasswordResetForm = observer(({ tokenHash, email, onInvalidLink }) 
                     {submitting ? "Saving..." : "Save password"}
                 </Button>
             </form>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 });

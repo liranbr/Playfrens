@@ -1,5 +1,5 @@
 import { usePageMeta } from "@/hooks/usePageMeta.js";
-import "../components/common/CardPageLayout.css";
+import "../components/common/CardPage.css";
 
 export default function NotFound() {
     usePageMeta({

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { BiArrowBack, BiLogoDiscordAlt, BiLogoGoogle, BiLogoSteam } from "react-icons/bi";
 import { useUserStore } from "@/stores";
-import { Button, CardPageLayout } from "@/components";
+import { Button, CardPage } from "@/components";
 import { loadFromStorage, toastError, toastInfo } from "@/Utils";
 import { ErrorCode } from "#shared/http.js";
 import { useDelayedButton } from "@/hooks/useDelayedButton.jsx";
@@ -112,7 +112,7 @@ export const AccountAuthForm = observer(({ targetBoard, onGuestModeClick }) => {
     }
 
     const SignInView = (
-        <CardPageLayout title="Sign in" subtitle="to use Playfrens">
+        <CardPage.AuthPage title="Sign in" subtitle="to use Playfrens">
             <form className="email-auth-form" onSubmit={handleEmailSubmit}>
                 <fieldset>
                     <div className="field-label-row">
@@ -155,11 +155,11 @@ export const AccountAuthForm = observer(({ targetBoard, onGuestModeClick }) => {
                     Have a guest account on a board?
                 </button>
             </div>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 
     const EmailSignInView = (
-        <CardPageLayout title="Sign in">
+        <CardPage.AuthPage title="Sign in">
             <button type="button" className="link-like back-button" onClick={handleBack}>
                 <BiArrowBack />
                 Back
@@ -196,11 +196,11 @@ export const AccountAuthForm = observer(({ targetBoard, onGuestModeClick }) => {
                     Forgot password?
                 </button>
             </div>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 
     const EmailSignUpView = (
-        <CardPageLayout title="Create an Account">
+        <CardPage.AuthPage title="Create an Account">
             <button type="button" className="link-like back-button" onClick={handleBack}>
                 <BiArrowBack />
                 Back
@@ -232,11 +232,11 @@ export const AccountAuthForm = observer(({ targetBoard, onGuestModeClick }) => {
                     Create account
                 </Button>
             </form>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 
     const AwaitingConfirmationView = (
-        <CardPageLayout title="Check your email" subtitle="to confirm your account">
+        <CardPage.AuthPage title="Check your email" subtitle="to confirm your account">
             <button type="button" className="link-like back-button" onClick={handleBack}>
                 <BiArrowBack />
                 Back
@@ -250,11 +250,11 @@ export const AccountAuthForm = observer(({ targetBoard, onGuestModeClick }) => {
                     {"Resend email" + (delayOngoing ? ` (${secondsRemaining}s)` : "")}
                 </Button>
             </div>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 
     const ForgotPasswordView = (
-        <CardPageLayout title="Reset password" subtitle="for your Playfrens account">
+        <CardPage.AuthPage title="Reset password" subtitle="for your Playfrens account">
             <button type="button" className="link-like back-button" onClick={handleBackFromForgot}>
                 <BiArrowBack />
                 Back
@@ -281,7 +281,7 @@ export const AccountAuthForm = observer(({ targetBoard, onGuestModeClick }) => {
                     </>
                 )}
             </div>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 
     if (awaitingConfirmation) return AwaitingConfirmationView;

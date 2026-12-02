@@ -6,7 +6,7 @@ import { AccountAuthForm, GuestAuthForm, GuestLinkForm } from "@/components";
 import { clearGuestLinkToken, guestLinkToken } from "@/services/GuestLinkToken.js";
 import { usePageMeta } from "@/hooks/usePageMeta.js";
 import "./Login.css";
-import "../components/common/CardPageLayout.css";
+import "../components/common/CardPage.css";
 import { toastError } from "@/Utils";
 
 const Login = observer(() => {

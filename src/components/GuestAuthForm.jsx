@@ -2,7 +2,7 @@ import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { BiArrowBack } from "react-icons/bi";
 import { useUserStore } from "@/stores";
-import { Button, CardPageLayout } from "@/components";
+import { Button, CardPage } from "@/components";
 import { toastError } from "@/Utils";
 
 export const GuestAuthForm = observer(({ targetBoard, defaultUsername, onBack }) => {
@@ -27,7 +27,7 @@ export const GuestAuthForm = observer(({ targetBoard, defaultUsername, onBack })
     }
 
     return (
-        <CardPageLayout
+        <CardPage.AuthPage
             title={targetBoard ? "Sign in to access this board" : "Sign in with a board login"}
             subtitle="using a guest login shared with you"
         >
@@ -76,6 +76,6 @@ export const GuestAuthForm = observer(({ targetBoard, defaultUsername, onBack })
                 <BiArrowBack />
                 Back
             </button>
-        </CardPageLayout>
+        </CardPage.AuthPage>
     );
 });

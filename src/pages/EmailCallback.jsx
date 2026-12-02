@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { observer } from "mobx-react-lite";
 import { useUserStore } from "@/stores";
-import { Button, CardPageLayout } from "@/components";
+import { Button, CardPage } from "@/components";
 import { PasswordResetForm } from "@/components/PasswordResetForm.jsx";
 import { toastError } from "@/Utils";
 import "./Login.css";
-import "../components/common/CardPageLayout.css";
+import "../components/common/CardPage.css";
 
 const INVALID_LINK = "That sign-in link is invalid or has expired.";
 
@@ -84,13 +84,13 @@ const EmailCallback = observer(() => {
     }
     if (status === "confirm") {
         return (
-            <CardPageLayout title="Confirm your email" subtitle="to finish signing in">
+            <CardPage.AuthPage title="Confirm your email" subtitle="to finish signing in">
                 <div className="email-auth-form">
                     <Button onClick={handleConfirm} disabled={submitting}>
                         {submitting ? "Confirming..." : "Confirm email"}
                     </Button>
                 </div>
-            </CardPageLayout>
+            </CardPage.AuthPage>
         );
     }
     return <div className="loading-page">Signing you in...</div>;

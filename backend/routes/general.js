@@ -4,11 +4,15 @@ import { Response } from "../response.js";
 const router = Router();
 const startTime = Date.now();
 
+/** @returns {string} Sanity response from Playfrens. */
 async function hello(_req, res) {
     const { OK } = Response.HttpStatus;
     Response.sendMessage(res, OK, "Hello from Playfrens! 🕹️");
 }
 
+/**
+ * @returns {{start_time: string, uptime_seconds: number, uptime: string}} Stats related to the current active session.
+ */
 async function status(_req, res) {
     const { OK } = Response.HttpStatus;
     const totalSeconds = Math.floor((Date.now() - startTime) / 1000);

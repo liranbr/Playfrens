@@ -1,0 +1,37 @@
+/** @typedef {"owner" | "member" | "guest"} BoardRole */
+
+/**
+ * @typedef {Object} FriendTag
+ * @property {"friend"} type
+ * @property {string} id
+ * @property {string} name
+ * @property {string} [steamID]
+ * @property {string} [iconURL]
+ * @property {string[]} [linkedAccountIds]
+ */
+
+/**
+ * @typedef {Object} Guest
+ * @property {string} id
+ * @property {string} name
+ * @property {string | null} avatar_url
+ */
+
+/**
+ * @typedef {Object} GuestLinkInfo
+ * @property {string} boardName
+ * @property {string} [avatarURL]
+ * @property {BoardRole[]} permissions
+ */
+
+/**
+ * The fields we read from a Steam `IStoreBrowseService/GetItems` store item.
+ * @typedef {Object} SteamStoreItem
+ * @property {number} appid
+ * @property {boolean} visible
+ * @property {boolean} [is_coming_soon]
+ * @property {{ supported_player_categoryids?: number[] }} [categories]
+ * @property {{ library_capsule?: string, library_capsule_2x?: string }} [assets]
+ */
+
+export {};

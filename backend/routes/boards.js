@@ -28,6 +28,8 @@ import { broadcastToBoard, closeUserSockets } from "../ws/boardSocket.js";
 import { slugifyUsername } from "../utils.js";
 import validator from "validator";
 
+/** @import { FriendTag } from "#shared/types.js" */
+
 // Lists boards the caller can access, their own plus any they've joined.
 async function listBoards(req, res) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -397,8 +399,14 @@ async function listBoardUsers(req, res) {
     return Response.send(res, OK, { users });
 }
 
-// Creates a login user that is sluggified to be safe
-// If a dupe exist, we add a suffix to it just in case.
+/**
+ * Slugifies `tagName` into a guest username, if there's a dupe it adds -2, -3 and so on.
+ * Falls back to "guest" when the slug is empty, e.g. an emoji-only name.
+ * @param {string} boardId
+ * @param {string} tagName
+ * @returns {Promise<string>} e.g. "sami" or "sami-2".
+ * @throws {Error} If no free username is found within 99 tries.
+ */
 async function deriveGuestUsername(boardId, tagName) {
     const base = slugifyUsername(tagName) || "guest";
     for (let suffix = 1; suffix < 100; suffix++) {
@@ -411,13 +419,15 @@ async function deriveGuestUsername(boardId, tagName) {
             .maybeSingle();
         if (!existing) return candidate;
     }
+
     throw new Error("Could not generate a unique username, try again.");
 }
 
 /**
- * Creates a "board guest" login for this board, linked to a friend tag, with a login link and an
- * optional password. The tag's name/icon are the guest's identity, picked via `tagId` (an
- * existing friend tag) or `tagName` (creates a new one).
+ * Creates a "board guest" login for this board that is linked to a friend tag with a login link and an optional password.
+ *
+ * The tag's name/icon are the guest's identity, picked via `tagId` (an existing friend tag) or `tagName` (creates a new one).
+ * @permission Owner
  */
 async function createGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -516,6 +526,12 @@ async function createGuest(req, res) {
     });
 }
 
+/**
+ * Finds a guest whose home board is `boardId`.
+ * @param {string} boardId
+ * @param {string} guestId
+ * @returns {Promise<{ id: string } | null>} `null` if the guest isn't on this board or the query fails.
+ */
 async function findBoardGuest(boardId, guestId) {
     const { data: guest } = await supabase
         .from("guests")
@@ -526,7 +542,10 @@ async function findBoardGuest(boardId, guestId) {
     return guest;
 }
 
-/** The guest's current login link { token }, made if they don't have one yet. */
+/**
+ * The guest's current login link { token }, made if they don't have one yet.
+ * @permission Owner
+ */
 async function getGuestLink(req, res) {
     const { OK, BAD_REQUEST, CONFLICT, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const guest = await findBoardGuest(req.board.id, req.params.userId);
@@ -547,7 +566,10 @@ async function getGuestLink(req, res) {
     }
 }
 
-/** Replaces the guest's login link, returns { token }. */
+/**
+ * Replaces the guest's login link, returns { token }.
+ * @permission Owner
+ */
 async function replaceGuestLink(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const guest = await findBoardGuest(req.board.id, req.params.userId);
@@ -560,7 +582,10 @@ async function replaceGuestLink(req, res) {
     }
 }
 
-/** Signs a guest out everywhere and cancels their login link. */
+/**
+ * Signs a guest out everywhere and cancels their login link.
+ * @permission Owner
+ */
 async function signOutGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const guest = await findBoardGuest(req.board.id, req.params.userId);
@@ -577,7 +602,8 @@ async function signOutGuest(req, res) {
 }
 
 /**
- * Removes a guest from this board
+ * Removes a guest from this board.
+ * @permission Owner
  */
 async function removeGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -606,7 +632,10 @@ async function removeGuest(req, res) {
     return Response.send(res, OK, { message: "Guest removed" });
 }
 
-/** Sets a new password for a guest login */
+/**
+ * Sets a new password for a guest login
+ * @permission Owner
+ */
 async function setGuestPassword(req, res) {
     const { OK, BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { userId } = req.params;
@@ -633,6 +662,14 @@ async function setGuestPassword(req, res) {
     return Response.send(res, OK, { message: "Password updated" });
 }
 
+/**
+ * Adds `accountId` to a friend tag's `linkedAccountIds`, then saves and broadcasts it.
+ * Also updates `board` in place.
+ * @param {object} board The board row via `req.board`.
+ * @param {string} tagId The tag's ID
+ * @param {string} accountId An account or guest's ID
+ * @returns {Promise<FriendTag | null>} The updated tag, or `null` if `tagId` isn't a friend tag.
+ */
 async function linkAccountToTag(board, tagId, accountId) {
     const allFriends = board.board.allFriends ?? [];
     const entry = allFriends.find(([id]) => id === tagId);
@@ -651,8 +688,8 @@ async function linkAccountToTag(board, tagId, accountId) {
 }
 
 /**
- * Assigns/unassigns an account onto a friend tag. Owner-only: any account in linkedAccountIds can
- * self-join/leave and manage the tag, so growing/shrinking that list is kept owner-gated.
+ * Assign an account onto a friend tag.
+ * @permission Owner
  */
 async function assignAccountToTag(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -678,6 +715,10 @@ async function assignAccountToTag(req, res) {
     }
 }
 
+/**
+ * Unassign an account onto a friend tag.
+ * @permission Owner
+ */
 async function unassignAccountFromTag(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { tagId, accountId } = req.params;
@@ -717,7 +758,7 @@ const PUBLIC_BOARD_KEYS = [
     "version",
 ];
 
-/** GET /public/:shortId - only for boards the owner made public. */
+/** Get a Public Board's data. */
 async function getPublicBoard(req, res) {
     const { OK, NOT_FOUND, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { data: row, error } = await supabase
@@ -757,6 +798,10 @@ async function getPublicBoard(req, res) {
     });
 }
 
+/**
+ * Set a board's visibility to Public or Private.
+ * @permission Owner
+ */
 async function setBoardVisibility(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { isPublic } = req.body;
@@ -824,4 +869,3 @@ router.delete(
 );
 
 export default router;
-

@@ -18,7 +18,6 @@ const GameEntryContext = createContext(null);
 
 export function EditGameDialog({ open, closeDialog, game = null }) {
     const dataStore = useDataStore();
-    const settingsStore = useSettingsStore();
     const { userInfo } = useUserStore();
     const [title, setTitle] = useState(game?.title ?? "");
     const [coverImageURL, setCoverImageURL] = useState(game?.coverImageURL ?? "");
@@ -36,10 +35,6 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
     const isEditing = game != null;
     const dialogTitle = isEditing ? "Edit Game Details" : "Add Game";
     const dialogDescription = isEditing ? `Editing ${game.title}` : "Adding a new game";
-    const titlePlaceholder =
-        storeType === storeTypes.custom
-            ? "Enter title"
-            : `Search for a ${storeDisplayNames[storeType]} game`;
 
     const handleSave = async () => {
         if (isEditing) {
@@ -84,26 +79,10 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
         }
     };
 
-    const handleGameSelected = (selectedOption) => {
-        setTitle(selectedOption.title);
-        setStoreType(selectedOption.storeType);
-        setStoreID(selectedOption.storeID);
-
-        if (selectedOption.storeType === storeTypes.steam) setIsAdult(selectedOption.isAdult);
-        if (selectedOption.storeType === storeTypes.custom) {
-            setSgdbID(selectedOption.sgdbID);
-            setSgdbTitle(selectedOption.sgdbTitle);
-        }
-    };
-
     const handleGoToImport = () => {
         globalDialogStore.insertPrevious(Dialogs.SteamImport);
         closeDialog();
     };
-
-    const includeMatureInSearch = settingsStore.board.toggleShowMatureContent.value;
-    const searchTitle = async (query, setResults) =>
-        setResults(await searchTitleOnStore(query, storeType, includeMatureInSearch));
 
     return (
         <GameEntryContext
@@ -143,39 +122,7 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 <div className="edit-game-body">
                     <div className="edit-game-fields">
                         <fieldset>
-                            <div className="title-and-toggle">
-                                <label>Game Title</label>
-                                <ToggleGroup.Root
-                                    type="single"
-                                    className="rx-toggle-group"
-                                    value={storeType}
-                                    onValueChange={(value) => {
-                                        if (value) setStoreType(value); // to avoid empty values
-                                    }}
-                                >
-                                    {Object.entries(storeDisplayNames)
-                                        .filter(([key]) =>
-                                            [storeTypes.steam, storeTypes.custom].includes(key),
-                                        ) // other store types not supported yet
-                                        .map(([key, value]) => (
-                                            <ToggleGroup.Item key={key} value={key}>
-                                                {value}
-                                            </ToggleGroup.Item>
-                                        ))}
-                                </ToggleGroup.Root>
-                                <SearchSelect
-                                    delay={250}
-                                    key={"searchselect-" + storeType} // Remount when switching so we can clear setResults and query, relevant when adding new games.
-                                    value={title}
-                                    onValueChange={setTitle}
-                                    autoFocus
-                                    placeholder={titlePlaceholder}
-                                    onQuery={searchTitle}
-                                    onKeyDown={saveOnEnter}
-                                    onSelect={handleGameSelected}
-                                    maxLength={STRING_LIMITS.GAME_NAME}
-                                />
-                            </div>
+                            <GameSearch saveOnEnter={saveOnEnter} />
                             {!advancedView && !userInfo.isGuest && !isEditing && (
                                 <div className="steam-import-informer">
                                     <p>Would you like to import your Steam games library?</p>
@@ -247,6 +194,75 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 </div>
             </DialogBase>
         </GameEntryContext>
+    );
+}
+
+function GameSearch({ saveOnEnter }) {
+    const {
+        title,
+        setTitle,
+        storeType,
+        setStoreType,
+        setStoreID,
+        setSgdbID,
+        setSgdbTitle,
+        setIsAdult,
+    } = useContext(GameEntryContext);
+
+    const settingsStore = useSettingsStore();
+    const includeMatureInSearch = settingsStore.board.toggleShowMatureContent.value;
+    const searchTitle = async (query, setResults) =>
+        setResults(await searchTitleOnStore(query, storeType, includeMatureInSearch));
+
+    const titlePlaceholder =
+        storeType === storeTypes.custom
+            ? "Enter title"
+            : `Search for a ${storeDisplayNames[storeType]} game`;
+
+    const handleGameSelected = (selectedOption) => {
+        setTitle(selectedOption.title);
+        setStoreType(selectedOption.storeType);
+        setStoreID(selectedOption.storeID);
+
+        if (selectedOption.storeType === storeTypes.steam) setIsAdult(selectedOption.isAdult);
+        if (selectedOption.storeType === storeTypes.custom) {
+            setSgdbID(selectedOption.sgdbID);
+            setSgdbTitle(selectedOption.sgdbTitle);
+        }
+    };
+
+    return (
+        <div className="title-and-toggle">
+            <label>Game Title</label>
+            <ToggleGroup.Root
+                type="single"
+                className="rx-toggle-group"
+                value={storeType}
+                onValueChange={(value) => {
+                    if (value) setStoreType(value); // to avoid empty values
+                }}
+            >
+                {Object.entries(storeDisplayNames)
+                    .filter(([key]) => [storeTypes.steam, storeTypes.custom].includes(key)) // other store types not supported yet
+                    .map(([key, value]) => (
+                        <ToggleGroup.Item key={key} value={key}>
+                            {value}
+                        </ToggleGroup.Item>
+                    ))}
+            </ToggleGroup.Root>
+            <SearchSelect
+                delay={250}
+                key={"searchselect-" + storeType} // Remount when switching so we can clear setResults and query, relevant when adding new games.
+                value={title}
+                onValueChange={setTitle}
+                autoFocus
+                placeholder={titlePlaceholder}
+                onQuery={searchTitle}
+                onKeyDown={saveOnEnter}
+                onSelect={handleGameSelected}
+                maxLength={STRING_LIMITS.GAME_NAME}
+            />
+        </div>
     );
 }
 

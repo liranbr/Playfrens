@@ -63,19 +63,22 @@ export const GuestLinkForm = observer(({ targetBoard, token, onExit }) => {
             </div>
             <div className="email-auth-form guest-link-form">
                 <small>
-                    As a Guest in a Playfrens board, you can see and use the board, but can only control yourself in it, joining or leaving games.
+                    As a Guest in a Playfrens board, you can see and use the board, but can only
+                    control yourself in it, to join or leave games.
                 </small>
-                {userStore.userInfo && (
-                    <small>
-                        You&apos;re already signed in as{" "}
-                        <AccountLabel
-                            name={userStore.userInfo.displayName}
-                            iconURL={userStore.userInfo.avatar}
-                        />
-                        . Continuing will replace that, signing you in as {guestLabel}.
-                    </small>
-                )}
-                <div>
+                <div className="guest-continue-button">
+                    {userStore.userInfo && (
+                        <div className="already-signed-in-notice">
+                            <small>
+                                You&apos;re already signed in as{" "}
+                                <AccountLabel
+                                    name={userStore.userInfo.displayName}
+                                    iconURL={userStore.userInfo.avatar}
+                                />
+                                . Continuing will replace that, signing you in as {guestLabel}.
+                            </small>
+                        </div>
+                    )}
                     <Button onClick={handleContinue} disabled={submitting}>
                         Continue as {guest.displayName}
                     </Button>

@@ -482,7 +482,7 @@ async function findLinkGuest(board, token) {
 
     const { data: guest } = await supabase
         .from("guests")
-        .select("id, display_name")
+        .select("id, display_name, avatar_url")
         .eq("id", guestId)
         .eq("home_board_id", boardId)
         .maybeSingle();
@@ -495,7 +495,9 @@ async function guestLinkInfo(req, res) {
     try {
         const guest = await findLinkGuest(req.body.board, req.body.token);
         if (!guest) return Response.send(res, UNAUTHORIZED, { error: INVALID_GUEST_LINK });
-        Response.send(res, OK, { guest: { id: guest.id, displayName: guest.display_name } });
+        Response.send(res, OK, {
+            guest: { id: guest.id, displayName: guest.display_name, avatarURL: guest.avatar_url },
+        });
     } catch (err) {
         Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
     }

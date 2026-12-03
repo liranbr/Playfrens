@@ -1,21 +1,30 @@
 import { ErrorCode, HttpStatus } from "#shared/http.js";
 
+/** @import { ExpressResponse } from "#shared/types.js"  */
+
+/**
+ * Helpers that simplify sending Express responses.
+ */
 export class Response {
     static ErrorCode = ErrorCode;
     static HttpStatus = HttpStatus;
 
     /**
-     *  @param {import('express').Response} res - Express rseponse
-     *  @param {number} status - HTTP response status code
-     *  @param {object} payload - An Object to responsd with
+     * Respond with a JSON object.
+     * @param {ExpressResponse} res Express response
+     * @param {number} status HTTP response status code
+     * @param {object} [payload] Object to respond with
+     * @returns {ExpressResponse}
      */
     static send = (res, status, payload = {}) => {
         return res.status(status).json(payload);
     };
     /**
-     * @param {import('express').Response} res - Express response
-     * @param {number} status - HTTP response status code
-     * @param {string} message - Message to send
+     * Respond with a string.
+     * @param {ExpressResponse} res Express response
+     * @param {number} status HTTP response status code
+     * @param {string} message Message to send
+     * @returns {ExpressResponse}
      */
     static sendMessage = (res, status, message) => {
         return res.status(status).send(message);
@@ -23,7 +32,7 @@ export class Response {
 
     /**
      * Standard 401 response for any `!req.isAuthenticated()` check.
-     * @param {import('express').Response} res - Express response
+     * @param {ExpressResponse} res - Express response
      */
     static sendUnauthenticated = (res) => {
         return res

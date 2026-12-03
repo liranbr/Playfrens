@@ -1,3 +1,15 @@
+// Express
+/**
+ * @typedef {import('express').Response} ExpressResponse
+ * @typedef {import('express').NextFunction} ExpressNext
+ * @typedef {import('express').Request} ExpressRequest
+ */
+
+// Supabase
+/**
+ * @typedef {import('@supabase/supabase-js').User} SupabaseUser
+ */
+/** @typedef {"steam" | "google" | "discord" } AuthenticationProvider */
 /** @typedef {"owner" | "member" | "guest"} BoardRole */
 
 /**

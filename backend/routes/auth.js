@@ -17,6 +17,8 @@ import { getAvatar } from "../services/avatarProxy.js";
 import { supabase, supabaseAuthFor } from "../supabaseClient.js";
 import { resolveBaseURL } from "../utils.js";
 
+/** @import { AuthenticationProvider, ExpressRequest, ExpressResponse, ExpressNext, SupabaseUser } from "#shared/types.js" */
+
 const router = Router();
 const LOGIN_FAILED_ROUTE = "/login?failed=true";
 // Not under /auth — that prefix is reserved for backend routes (see vite.config.js proxy).
@@ -66,6 +68,11 @@ async function loginCallback(req, res) {
     res.redirect(board ? `/board/${board}` : "/board");
 }
 
+/**
+ * Creates an authentication callback based on the provider type.
+ * @param {AuthenticationProvider} provider A string to the provider.
+ * @returns {void}
+ */
 function authCallback(provider) {
     return function handleAuthCallback(req, res, next) {
         passport.authenticate(
@@ -94,6 +101,12 @@ function authCallback(provider) {
     };
 }
 
+/**
+ * Returns the requesters account's information.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getRequestIdentity(req, res) {
     const { OK, NO_CONTENT, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
 
@@ -104,13 +117,17 @@ async function getRequestIdentity(req, res) {
         } catch (error) {
             return Response.send(res, INTERNAL_SERVER_ERROR, { error: error.message });
         }
-        Response.send(res, OK, { user: account });
+        return Response.send(res, OK, { user: account });
     } else {
-        Response.send(res, NO_CONTENT, { message: "Requester is not logged in." });
+        return Response.send(res, NO_CONTENT, { message: "Requester is not logged in." });
     }
 }
-
-// Owners and guests each keep their own display settings, independent of the board.
+/**
+ * Owners and guests each keep their own display settings, independent of the board.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function saveAccountSettings(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const settings = pickAccountSettings(req.body?.settings);
@@ -124,6 +141,13 @@ async function saveAccountSettings(req, res) {
     Response.send(res, OK, { message: "Settings saved." });
 }
 
+/**
+ * Logout the user.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @param {ExpressNext} next
+ * @returns {Promise<ExpressNext>}
+ */
 async function logout(req, res, next) {
     console.log(`Logging out ${req.user.display_name} 🚪`);
     req.logout((err) => {
@@ -136,6 +160,12 @@ async function logout(req, res, next) {
     });
 }
 
+/**
+ * Delete an account.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function deleteAccount(req, res) {
     const { OK, NO_CONTENT, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     if (!req.isAuthenticated())
@@ -166,6 +196,12 @@ async function deleteAccount(req, res) {
     });
 }
 
+/**
+ * Builds the profile `upsertUser` expects from a Supabase Auth user.
+ * The display name is the part of the email before the `@`.
+ * @param {SupabaseUser} supabaseUser `data.user` from a Supabase Auth call
+ * @returns {{ id: string, email: string, displayName: string }}
+ */
 function emailProfileFrom(supabaseUser) {
     return {
         id: supabaseUser.id,
@@ -174,7 +210,13 @@ function emailProfileFrom(supabaseUser) {
     };
 }
 
-// Starts the session and replies with the user.
+/**
+ * Starts the session and replies with the user.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @param {ExpressUser} user
+ * @returns {Promise<any>}
+ */
 function logInAndRespond(req, res, user) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     return new Promise((resolve) => {

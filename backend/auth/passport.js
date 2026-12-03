@@ -70,7 +70,7 @@ function pruneUserCache() {
 
 /**
  * The account's id on the provider's side, stored as provider_id.
- * @param {Record<string, any>} profile - From the provider's passport strategy, or `emailProfileFrom` for email
+ * @param {Record<string, any>} profile From the provider's passport strategy, or `emailProfileFrom` for email
  * @param {AccountProvider} provider
  * @returns {string | undefined}
  */

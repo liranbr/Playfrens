@@ -1,6 +1,8 @@
 import { Response } from "../response.js";
 import { strToBool } from "../utils.js";
 
+/** @import { ExpressRequest, ExpressResponse } from "#shared/types.js" */
+
 // Providers whose avatar URLs we're willing to fetch server-side.
 const ALLOWED_AVATAR_HOSTS = [
     "lh3.googleusercontent.com",
@@ -19,6 +21,12 @@ const AVATAR_CACHE_LIFETIME_MS = 60 * 60 * 1000; // 1 hour
 const avatarCache = new Map(); // userId -> { buffer, contentType, expiresAt }
 const avatarFetches = new Map(); // userId -> in-flight fetch promise, to avoid double and more requests
 
+/**
+ * Downloads an avatar image from its provider.
+ * @param {string} avatarUrl
+ * @returns {Promise<{ buffer: Buffer, contentType: string, expiresAt: number }>}
+ * @throws {Error} If the provider doesn't respond with an ok status (2xx)
+ */
 async function fetchAvatar(avatarUrl) {
     const upstream = await fetch(avatarUrl);
     if (!upstream.ok) throw new Error(`Provider responded with ${upstream.status}`);
@@ -27,6 +35,13 @@ async function fetchAvatar(avatarUrl) {
     return { buffer, contentType, expiresAt: Date.now() + AVATAR_CACHE_LIFETIME_MS };
 }
 
+/**
+ * Sends the logged-in user's avatar image, from the cache or fetched from their provider.
+ * Redirects to the provider's URL instead when the proxy is disabled.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 export async function getAvatar(req, res) {
     const { OK, NOT_FOUND, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
 

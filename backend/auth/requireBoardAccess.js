@@ -1,8 +1,14 @@
 import { Response } from "../response.js";
 import { supabase } from "../supabaseClient.js";
 
+/** @import { ExpressRequest, ExpressResponse, ExpressNext} from "#shared/types.js" */
+
 /**
  * Make sure this person can do such request on the board or even access it to begin with.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @param {ExpressNext} next
+ * @returns {Promise<ExpressResponse | void>}
  */
 export async function requireBoardAccess(req, res, next) {
     const { BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR, NOT_FOUND } = Response.HttpStatus;

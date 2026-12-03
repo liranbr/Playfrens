@@ -5,12 +5,18 @@ import { supabase } from "../supabaseClient.js";
 import { syncSteamAppList, enrichAppTypes } from "../services/steamCatalogSync.js";
 import { requireAuth } from "../auth/requireAuth.js";
 
+/** @import { ExpressRequest, ExpressResponse } from "#shared/types.js" */
+
 // steam_apps.type is an AppType value (see services/steamCatalogSync.js); null means
 // enrichTypes hasn't classified that row yet.
 
 /**
  * Triggers a full IStoreService/GetAppList sync into `steam_apps`.
+ *
  * Requires a secret to be implemented.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function syncAppList(req, res) {
     const { OK, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -23,17 +29,22 @@ async function syncAppList(req, res) {
     try {
         const summary = await syncSteamAppList();
         console.log("Sync complete:", summary);
-        Response.send(res, OK, summary);
+        return Response.send(res, OK, summary);
     } catch (err) {
         console.error("Sync failed:", err);
-        Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
     }
 }
 
 /**
  * Fills `steam_apps.type` for unclassified rows.
+ *
  * Requires a secret to be implemented.
- *  Optional body: `{ limit }` caps rows per call, `{ retryUnknown: true }` re-checks AppType.UNKNOWN rows.
+ *
+ * Optional body: `{ limit }` caps rows per call, `{ retryUnknown: true }` re-checks AppType.UNKNOWN rows.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function enrichTypes(req, res) {
     const { OK, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -51,16 +62,20 @@ async function enrichTypes(req, res) {
             backfillDescriptors: req.body?.backfillDescriptors === true,
         });
         console.log("Type enrichment complete:", summary);
-        Response.send(res, OK, summary);
+        return Response.send(res, OK, summary);
     } catch (err) {
         console.error("Type enrichment failed:", err);
-        Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
     }
 }
 
 /**
- * Fuzzy-searches the cached catalog by name. `excludeDlc=true` drops classified DLC rows.
+ * Fuzzy-searches the cached catalog by name. `excludeDlc=true` drops classified DLC rows.'
+ *
  * `includeMature=true` opts into showing adult-only content.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function searchCatalog(req, res) {
     const { term, excludeDlc, includeMature } = req.query;

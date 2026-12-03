@@ -28,9 +28,14 @@ import { broadcastToBoard, closeUserSockets } from "../ws/boardSocket.js";
 import { slugifyUsername } from "../utils.js";
 import validator from "validator";
 
-/** @import { FriendTag } from "#shared/types.js" */
+/** @import { ExpressRequest, ExpressResponse, FriendTag } from "#shared/types.js" */
 
-// Lists boards the caller can access, their own plus any they've joined.
+/**
+ * Lists boards the caller can access, their own plus any they've joined.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function listBoards(req, res) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const userId = req.user.id;
@@ -61,6 +66,12 @@ async function listBoards(req, res) {
     return Response.send(res, OK, { boards: list });
 }
 
+/**
+ * Creates a new board owned by the caller, up to `MAX_OWNED_BOARDS`.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function createBoard(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { name } = req.body;
@@ -91,7 +102,12 @@ async function createBoard(req, res) {
     });
 }
 
-/** GET /:boardId (access is already resolved and the row already loaded by requireBoardAccess). */
+/**
+ * GET /:boardId (access is already resolved and the row already loaded by requireBoardAccess).
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getBoard(req, res) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
 
@@ -115,7 +131,12 @@ async function getBoard(req, res) {
     return Response.send(res, OK, { board: req.board });
 }
 
-/** Replaces the entire board's data blob. Receives { data }. */
+/**
+ * Replaces the entire board's data blob. Receives { data }.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function saveBoard(req, res) {
     const { OK, BAD_REQUEST } = Response.HttpStatus;
     const data = req.body.data;
@@ -143,6 +164,12 @@ async function saveBoard(req, res) {
     });
 }
 
+/**
+ * Renames the board and broadcasts the new name.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function renameBoard(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { name } = req.body;
@@ -181,6 +208,12 @@ const WRITABLE_BOARD_KEYS = [
     "tagsCustomOrders",
 ];
 
+/**
+ * Keeps each friend tag's stored linkedAccountIds, so a guest's edit can't change who a tag is linked to.
+ * @param {[string, FriendTag][] | undefined} storedFriends
+ * @param {[string, FriendTag][]} incomingFriends
+ * @returns {[string, FriendTag][]}
+ */
 function preserveLinkedAccountIds(storedFriends, incomingFriends) {
     const storedById = new Map((storedFriends ?? []).map(([id, json]) => [id, json]));
     return incomingFriends.map(([id, json]) => {
@@ -193,6 +226,9 @@ function preserveLinkedAccountIds(storedFriends, incomingFriends) {
  * Updates a board JSONB key via RPC. `expectedLastUpdated`, when sent, rejects the write with 409
  * if the board changed since the client last saw it, instead of silently overwriting someone
  * else's change.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function updateBoard(req, res) {
     const { OK, BAD_REQUEST, FORBIDDEN, CONFLICT } = Response.HttpStatus;
@@ -254,7 +290,12 @@ async function updateBoard(req, res) {
     });
 }
 
-/** Appends an activity entry, author and date are stamped here so they can't be spoofed. */
+/**
+ * Appends an activity entry, author and date are stamped here so they can't be spoofed.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function appendBoardHistory(req, res) {
     const { OK, BAD_REQUEST } = Response.HttpStatus;
     const { message, gameLink } = req.body;
@@ -287,6 +328,12 @@ async function appendBoardHistory(req, res) {
     return Response.send(res, OK, { entry });
 }
 
+/**
+ * Deletes the board, after removing the guest logins made for it.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function deleteBoard(req, res) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
 
@@ -303,6 +350,9 @@ async function deleteBoard(req, res) {
 /**
  * Persists a new `allFriends` array and broadcasts it, mutating `board.board.allFriends` in place
  * so the caller's already-loaded copy (e.g. the response about to be sent) reflects it too.
+ * @param {Record<string, any>} board The board row via `req.board`.
+ * @param {[string, FriendTag][]} updatedFriends
+ * @returns {Promise<void>}
  */
 async function persistAndBroadcastFriends(board, updatedFriends) {
     const { data: newLastUpdated, error } = await supabase.rpc("update_board_path", {
@@ -323,12 +373,19 @@ async function persistAndBroadcastFriends(board, updatedFriends) {
     });
 }
 
-/** Finds (or lazily creates + persists) a FriendTagObject json linked to accountId. */
+/**
+ * Finds (or lazily creates + persists) a FriendTagObject json linked to accountId.
+ * @param {Record<string, any>} board The board row via `req.board`.
+ * @param {string} accountId An account or guest's ID
+ * @param {string} displayName Name for a new tag, "Me" if empty
+ * @returns {Promise<FriendTag>}
+ */
 async function ensureLinkedFriendTag(board, accountId, displayName) {
     const allFriends = board.board.allFriends ?? [];
     const existing = allFriends.find(([, json]) => json?.linkedAccountIds?.includes(accountId));
     if (existing) return existing[1];
 
+    /** @type {FriendTag} */
     const tagJson = {
         type: "friend",
         id: uuidv4(),
@@ -344,6 +401,9 @@ async function ensureLinkedFriendTag(board, accountId, displayName) {
 /**
  * Removes accountId from every tag's linkedAccountIds. Tags aren't deleted here, they may still
  * be a meaningful free-form tag, or shared with other linked accounts.
+ * @param {Record<string, any>} board The board row via `req.board`.
+ * @param {string} accountId An account or guest's ID
+ * @returns {Promise<void>}
  */
 async function unlinkAccountFromAllTags(board, accountId) {
     const allFriends = board.board.allFriends ?? [];
@@ -359,7 +419,12 @@ async function unlinkAccountFromAllTags(board, accountId) {
     await persistAndBroadcastFriends(board, updatedFriends);
 }
 
-/** GET /:boardId/users (owner + every guest's public profile fields). */
+/**
+ * GET /:boardId/users (owner + every guest's public profile fields).
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function listBoardUsers(req, res) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
 
@@ -428,6 +493,9 @@ async function deriveGuestUsername(boardId, tagName) {
  *
  * The tag's name/icon are the guest's identity, picked via `tagId` (an existing friend tag) or `tagName` (creates a new one).
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function createGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -545,6 +613,9 @@ async function findBoardGuest(boardId, guestId) {
 /**
  * The guest's current login link { token }, made if they don't have one yet.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getGuestLink(req, res) {
     const { OK, BAD_REQUEST, CONFLICT, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -569,6 +640,9 @@ async function getGuestLink(req, res) {
 /**
  * Replaces the guest's login link, returns { token }.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function replaceGuestLink(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -585,6 +659,9 @@ async function replaceGuestLink(req, res) {
 /**
  * Signs a guest out everywhere and cancels their login link.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function signOutGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -604,6 +681,9 @@ async function signOutGuest(req, res) {
 /**
  * Removes a guest from this board.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function removeGuest(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -635,6 +715,9 @@ async function removeGuest(req, res) {
 /**
  * Sets a new password for a guest login
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function setGuestPassword(req, res) {
     const { OK, BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -690,6 +773,9 @@ async function linkAccountToTag(board, tagId, accountId) {
 /**
  * Assign an account onto a friend tag.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function assignAccountToTag(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -718,6 +804,9 @@ async function assignAccountToTag(req, res) {
 /**
  * Unassign an account onto a friend tag.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function unassignAccountFromTag(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
@@ -758,7 +847,12 @@ const PUBLIC_BOARD_KEYS = [
     "version",
 ];
 
-/** Get a Public Board's data. */
+/**
+ * Get a Public Board's data.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getPublicBoard(req, res) {
     const { OK, NOT_FOUND, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { data: row, error } = await supabase
@@ -801,6 +895,9 @@ async function getPublicBoard(req, res) {
 /**
  * Set a board's visibility to Public or Private.
  * @permission Owner
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function setBoardVisibility(req, res) {
     const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;

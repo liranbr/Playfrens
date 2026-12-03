@@ -1,14 +1,17 @@
 import { Store } from "express-session";
 import { supabase } from "../supabaseClient.js";
 
+/** @import { SessionData } from "express-session" */
+
 const DEFAULT_PRUNE_INTERVAL = 15 * 60 * 1000; // 15 Minutes
 
 // Short cache for get(), since it runs on every request.
 // destroy() clears entries immediately so logout isn't delayed.
 const SESSION_CACHE_LIFETIME_SECS = 120; // 2 minutes
+/** @type {Map<string, { sess: SessionData, expiresAt: number }>} */
 const sessionCache = new Map(); // sid -> { sess, expiresAt }
 
-// Sweeps expired entries on every write instead of a timer, so lapsed sessions don't last forever.
+/** Sweeps expired entries on every write instead of a timer, so lapsed sessions don't last forever. */
 function pruneSessionCache() {
     const now = Date.now();
     for (const [sid, entry] of sessionCache) {
@@ -16,7 +19,11 @@ function pruneSessionCache() {
     }
 }
 
-// Signs a user out on every device.
+/**
+ * Signs a user out on every device.
+ * @param {string} userId
+ * @returns {Promise<void>}
+ */
 export async function destroyUserSessions(userId) {
     for (const [sid, entry] of sessionCache) {
         if (entry.sess?.passport?.user === userId) sessionCache.delete(sid);
@@ -25,16 +32,22 @@ export async function destroyUserSessions(userId) {
     if (error) throw error;
 }
 
-/**
- * `express-session` Store backed by Supabase
- */
+/** `express-session` Store backed by Supabase */
 export class SupabaseSessionStore extends Store {
+    /**
+     * @param {Object} [options]
+     * @param {number} [options.pruneIntervalMs] How often expired sessions are deleted, 15 minutes by default
+     */
     constructor({ pruneIntervalMs = DEFAULT_PRUNE_INTERVAL } = {}) {
         super();
         this.pruneTimer = setInterval(() => this.#pruneExpired(), pruneIntervalMs);
         this.pruneTimer.unref();
     }
 
+    /**
+     * Deletes expired sessions from the table, runs on the prune timer.
+     * @returns {Promise<void>}
+     */
     async #pruneExpired() {
         const { error } = await supabase
             .from("sessions")
@@ -43,6 +56,12 @@ export class SupabaseSessionStore extends Store {
         if (error) console.error("Failed to prune expired sessions:", error);
     }
 
+    /**
+     * Gets a session by its id, from the short cache.
+     * @param {string} sid
+     * @param {(err: any, session?: SessionData | null) => void} callback
+     * @returns {void}
+     */
     get(sid, callback) {
         const cached = sessionCache.get(sid);
         if (cached && cached.expiresAt > Date.now()) return callback(null, cached.sess);
@@ -64,6 +83,13 @@ export class SupabaseSessionStore extends Store {
             }, callback);
     }
 
+    /**
+     * Creates or updates a session.
+     * @param {string} sid
+     * @param {SessionData} session
+     * @param {(err?: any) => void} callback
+     * @returns {void}
+     */
     set(sid, session, callback) {
         supabase
             .from("sessions")
@@ -75,6 +101,12 @@ export class SupabaseSessionStore extends Store {
             .then(({ error }) => callback(error ?? null), callback);
     }
 
+    /**
+     * Deletes a session, and drops it from the cache.
+     * @param {string} sid
+     * @param {(err?: any) => void} callback
+     * @returns {void}
+     */
     destroy(sid, callback) {
         sessionCache.delete(sid);
         supabase
@@ -84,7 +116,13 @@ export class SupabaseSessionStore extends Store {
             .then(({ error }) => callback(error ?? null), callback);
     }
 
-    // Update only, so a destroyed session can't come back.
+    /**
+     * Resets a session's expiry. Update only, so a destroyed session can't come back.
+     * @param {string} sid
+     * @param {SessionData} session
+     * @param {(err?: any) => void} callback
+     * @returns {void}
+     */
     touch(sid, session, callback) {
         supabase
             .from("sessions")

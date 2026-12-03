@@ -8,14 +8,26 @@ import { resolveBaseURL } from "../utils.js";
 import { supabase } from "../supabaseClient.js";
 import { closeUserSockets } from "../ws/boardSocket.js";
 
+/** @import { AuthenticationProvider } from "#shared/types.js" */
+/** @typedef {AuthenticationProvider | "email"} AccountProvider */
+
 const SHORT_ID_ATTEMPTS = 5;
+
+/**
+ * Random 8 character id for a board's short_id.
+ * @returns {string}
+ */
 function generateShortId() {
     return uuidv4().replace(/-/g, "").slice(0, 8);
 }
 
-// Inserts a new board with a fresh short_id, retrying a few times in case of a match,
-// since short_id has a UNIQUE constraint, very unlikely 🤞
-// Returns the created { id, short_id, name } row, or null if every attempt failed.
+/**
+ * Inserts a new board with a fresh short_id, retrying a few times in case of a match,
+ * since short_id has a UNIQUE constraint, very unlikely 🤞
+ * @param {string} ownerId
+ * @param {string | null} [name]
+ * @returns {Promise<{ id: string, short_id: string, name: string | null } | null>} the created row, or null if every attempt failed.
+ */
 export async function insertBoard(ownerId, name = null) {
     let lastError;
     for (let attempt = 1; attempt <= SHORT_ID_ATTEMPTS; attempt++) {
@@ -36,12 +48,19 @@ export async function insertBoard(ownerId, name = null) {
 const USER_CACHE_LIFETIME_SECS = 120; // 2 minutes
 const userCache = new Map(); // userId -> { user, expiresAt }
 
-// Call after deleting a user's row, so other active sessions for the account stop working immediately.
+/**
+ * Call after deleting a user's row, so other active sessions for the account stop working immediately.
+ * @param {string} userId
+ * @returns {void}
+ */
 export function invalidateUserCache(userId) {
     userCache.delete(userId);
 }
 
-// Removes expired entries on every write instead of a timer, so lapsed users don't last forever.
+/**
+ * Removes expired entries on every write instead of a timer, so lapsed users don't last forever.
+ * @returns {void}
+ */
 function pruneUserCache() {
     const now = Date.now();
     for (const [id, entry] of userCache) {
@@ -49,6 +68,12 @@ function pruneUserCache() {
     }
 }
 
+/**
+ * The account's id on the provider's side, stored as provider_id.
+ * @param {Record<string, any>} profile - From the provider's passport strategy, or `emailProfileFrom` for email
+ * @param {AccountProvider} provider
+ * @returns {string | undefined}
+ */
 function getProviderId(profile, provider) {
     switch (provider) {
         case "steam":
@@ -62,6 +87,12 @@ function getProviderId(profile, provider) {
     }
 }
 
+/**
+ * The name to show for the account.
+ * @param {Record<string, any>} profile
+ * @param {AccountProvider} provider
+ * @returns {string}
+ */
 function getDisplayName(profile, provider) {
     switch (provider) {
         // passport-discord has no "displayName" field, Discord calls this "global_name", but will fallback to username if it was never set.
@@ -72,6 +103,12 @@ function getDisplayName(profile, provider) {
     }
 }
 
+/**
+ * The account's email, or null if the provider doesn't give one.
+ * @param {Record<string, any>} profile
+ * @param {AccountProvider} provider
+ * @returns {string | null}
+ */
 function getEmail(profile, provider) {
     switch (provider) {
         case "google":
@@ -86,6 +123,13 @@ function getEmail(profile, provider) {
     }
 }
 
+/**
+ * The account's avatar URL, or null if there isn't one.
+ * @param {Record<string, any>} profile
+ * @param {AccountProvider} provider
+ * @param {string} providerId
+ * @returns {string | null}
+ */
 function getAvatarUrl(profile, provider, providerId) {
     switch (provider) {
         case "steam":
@@ -111,7 +155,19 @@ function getAvatarUrl(profile, provider, providerId) {
     }
 }
 
-// Updates an existing user row with new profile data, returns its id.
+/**
+ * @typedef {Object} UserFields
+ * @property {string} display_name
+ * @property {string | null} email
+ * @property {string | null} avatar_url
+ */
+
+/**
+ * Updates an existing user row with new profile data, returns its id.
+ * @param {{ id: string }} existingUser
+ * @param {UserFields} fields
+ * @returns {Promise<string>}
+ */
 async function updateExistingUser(existingUser, fields) {
     const { error } = await supabase
         .from("users")
@@ -121,7 +177,13 @@ async function updateExistingUser(existingUser, fields) {
     return existingUser.id;
 }
 
-// Inserts a new user row with its own home board, returns its id.
+/**
+ * Inserts a new user row with its own home board, returns its id.
+ * @param {AccountProvider} provider
+ * @param {string} providerId
+ * @param {UserFields} fields
+ * @returns {Promise<string>}
+ */
 async function insertNewUser(provider, providerId, fields) {
     const { data: newUser, error } = await supabase
         .from("users")
@@ -134,6 +196,12 @@ async function insertNewUser(provider, providerId, fields) {
     return newUser.id;
 }
 
+/**
+ * Creates or updates the user row for this provider account.
+ * @param {Record<string, any>} profile From the provider's passport strategy, or `emailProfileFrom` for email
+ * @param {AccountProvider} provider
+ * @returns {Promise<Record<string, any>>} The user's full row
+ */
 export async function upsertUser(profile, provider) {
     const providerId = getProviderId(profile, provider);
 
@@ -164,7 +232,15 @@ export async function upsertUser(profile, provider) {
     return user;
 }
 
-// Creates a guest login for a board. displayName/avatarURL mirror the linked friend tag.
+/**
+ * Creates a guest login for a board. displayName/avatarURL mirror the linked friend tag.
+ * @param {string} boardId
+ * @param {string} username
+ * @param {string} displayName
+ * @param {string | null} avatarURL
+ * @param {string} authUserId The Supabase Auth user backing this guest's login
+ * @returns {Promise<Record<string, any>>} The new guest's row
+ */
 export async function insertGuest(boardId, username, displayName, avatarURL, authUserId) {
     const { data: guest, error } = await supabase
         .from("guests")
@@ -181,7 +257,11 @@ export async function insertGuest(boardId, username, displayName, avatarURL, aut
     return guest;
 }
 
-// Deletes a guest's row, its Supabase Auth user, and strips it from the board's members_id.
+/**
+ * Deletes a guest's row, its Supabase Auth user, and strips it from the board's members_id.
+ * @param {{ id: string, auth_user_id: string }} guest
+ * @returns {Promise<void>}
+ */
 export async function deleteGuestRow(guest) {
     const { error: authDeleteError } = await supabase.auth.admin.deleteUser(guest.auth_user_id);
     if (authDeleteError) throw authDeleteError;
@@ -197,8 +277,13 @@ export async function deleteGuestRow(guest) {
     invalidateUserCache(guest.id);
 }
 
-// Deletes every guest login tied to this board and kicks their live connection.
-// Important when a board is deleted or the owner deleted their account.
+/**
+ * Deletes every guest login tied to this board and kicks their live connection.
+ * Important when a board is deleted or the owner deleted their account.
+ * @param {string} boardId
+ * @param {string} reason Shown to the kicked guests
+ * @returns {Promise<void>}
+ */
 export async function removeOrphanedBoardGuests(boardId, reason) {
     const { data: guests } = await supabase.from("guests").select("*").eq("home_board_id", boardId);
     for (const guest of guests ?? []) {
@@ -211,6 +296,12 @@ export async function removeOrphanedBoardGuests(boardId, reason) {
     }
 }
 
+/**
+ * Deletes a user's row, the guest logins of the boards they own,
+ * and their Supabase Auth user for email accounts.
+ * @param {{ id: string, provider: string, provider_id: string }} user
+ * @returns {Promise<void>}
+ */
 export async function deleteUserAccountRow(user) {
     // Boards owned by this user cascade-delete once their row is removed below, so clean up
     // guest logins first or those would outlive the boards they were made for.
@@ -238,8 +329,12 @@ export async function deleteUserAccountRow(user) {
     invalidateUserCache(user.id);
 }
 
-// Looks up an account by id across both tables, since a session id may belong to either.
-// Returns the row, guests come back shaped like a partial user.
+/**
+ * Looks up an account by id across both tables, since a session id may belong to either.
+ * Returns the row, guests come back shaped like a partial user.
+ * @param {string} id
+ * @returns {Promise<Record<string, any>>}
+ */
 export async function findAccountById(id) {
     const { data: user, error } = await supabase.from("users").select("*").eq("id", id).single();
     if (user) return user;
@@ -254,7 +349,10 @@ export async function findAccountById(id) {
     return guest;
 }
 
-// Wires up session (de)serialization and the OAuth strategies. Call once at startup.
+/**
+ * Wires up session (de)serialization and the OAuth strategies. Call once at startup.
+ * @returns {void}
+ */
 export function configurePassport() {
     passport.serializeUser((user, done) => done(null, user.id));
     passport.deserializeUser(async (id, done) => {
@@ -333,4 +431,3 @@ export function configurePassport() {
         ),
     );
 }
-

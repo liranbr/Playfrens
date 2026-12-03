@@ -3,6 +3,10 @@ import { Router } from "express";
 import SteamAPI from "steamapi";
 import { Response } from "../response.js";
 import { includesAny, isImageUrlValid } from "../utils.js";
+import { requireAuth } from "../auth/requireAuth.js";
+
+/** @import { UserSummary } from "steamapi" */
+/** @import { ExpressRequest, ExpressResponse, SteamStoreItem } from "#shared/types.js" */
 
 const DEBUG_GET_ITEMS_SAMPLE = false;
 const DEFAULT_CHUNK_ARRAY_SIZE = 100;
@@ -10,14 +14,22 @@ const DEFAULT_CHUNK_ARRAY_SIZE = 100;
 const client = new SteamAPI(process.env.STEAM_WEB_API_KEY);
 
 /**
- * @param {string} id - string of numbers only
+ * @param {string} id A 17-length string of numbers only
  * @returns {boolean} true if valid Steam ID
  */
 function isSteamID(id) {
     return id.length === 17 && /^\d+$/.test(id);
 }
 
-function chunkArray(array, chunkSize = 100) {
+/**
+ * Splits an array into chunks.
+ * @template T
+ * @param {T[]} array
+ * @param {number} [chunkSize] Max items per chunk, must be above 0. Defaults to {@link DEFAULT_CHUNK_ARRAY_SIZE}.
+ * @returns {T[][]}
+ * @example chunkArray([1, 2, 3], 2); // [[1, 2], [3]]
+ */
+function chunkArray(array, chunkSize = DEFAULT_CHUNK_ARRAY_SIZE) {
     const chunks = [];
     for (let i = 0; i < array.length; i += chunkSize) {
         chunks.push(array.slice(i, i + chunkSize));
@@ -26,13 +38,13 @@ function chunkArray(array, chunkSize = 100) {
 }
 
 /**
- * Fetches App metadata of multiple IDs.
- * @todo IStoreBrowseService/GetItems for batched calling multiple Metadatas to get their perspective categories, basic info and assets
+ * Fetches App metadata of multiple passed IDs.
  * @example "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?key=<STEAM_WEBAPI_KEY>&input_json=%7B%22ids%22%3A%5B%7B%22appid%22%3A440%7D%2C%7B%22appid%22%3A570%7D%2C%7B%22appid%22%3A620%7D%5D%2C%22context%22%3A%7B%22language%22%3A%22english%22%2C%22country_code%22%3A%22US%22%7D%2C%22data_request%22%3A%7B%22include_assets%22%3Atrue%7D%7D"
- *
+ * @param {(string | number)[]} ids - Steam app IDs.
+ * @returns {Promise<SteamStoreItem[]>}
  */
 async function fetchItems(ids) {
-    const batches = chunkArray(ids, DEFAULT_CHUNK_ARRAY_SIZE);
+    const batches = chunkArray(ids);
     const results = [];
     for (const batch of batches) {
         const json = {
@@ -66,6 +78,12 @@ async function fetchItems(ids) {
     return results;
 }
 
+/**
+ * Builds an image link to a game's cover.
+ * @param {string} appId The game's app ID.
+ * @param {string} imagePath Valid image path to {@link base}, otherwise it rely on assumed {@link urlSuffixes}.
+ * @returns {string} A valid image URL or empty if none found.
+ */
 async function buildGameCover(appId, imagePath = "") {
     const base = `https://shared.steamstatic.com/store_item_assets/steam/apps/${appId}/`;
     if (imagePath) return base + imagePath;
@@ -81,8 +99,13 @@ async function buildGameCover(appId, imagePath = "") {
     return "";
 }
 
+/**
+ * Fetches profile summaries for many Steam users.
+ * @param {string[]} ids A list of SteamID64s.
+ * @returns {Promise<UserSummary[]>}
+ */
 async function getUserSummaries(ids) {
-    const batches = chunkArray(ids, DEFAULT_CHUNK_ARRAY_SIZE);
+    const batches = chunkArray(ids);
     const results = [];
     for (const batch of batches) {
         const summaries = await client.getUserSummary(batch);
@@ -108,8 +131,9 @@ async function getUserSummary(req, res) {
     }
 }
 
+/** Searches a Steam's User ID using vanity URL. */
 async function getUserIDFromVanityName(req, res) {
-    /** @type {string} */
+    /** @type {{ vanity: string }} */
     const { vanity } = req.query;
     const { OK, NOT_FOUND, BAD_REQUEST } = Response.HttpStatus;
     const vanityCleaned = vanity.trim();
@@ -138,7 +162,14 @@ async function getUserIDFromVanityName(req, res) {
     }
 }
 
+/**
+ * Returns a User's Library.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getUserLibrary(req, res) {
+    /** @type {{ id: string }} */
     const { id } = req.query;
     const { OK, BAD_REQUEST, NOT_FOUND } = Response.HttpStatus;
 
@@ -152,10 +183,17 @@ async function getUserLibrary(req, res) {
             NOT_FOUND,
             `Couldn't find any games using SteamID64 ${id}`,
         );
-    Response.send(res, OK, games);
+    return Response.send(res, OK, games);
 }
 
+/**
+ * Retruns a list of game IDs of a User's Steam library.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getUserLibraryIDs(req, res) {
+    /** @type {{ id: string }} */
     const { id } = req.query;
     const { OK, BAD_REQUEST, NOT_FOUND, NO_CONTENT } = Response.HttpStatus;
 
@@ -178,8 +216,12 @@ async function getUserLibraryIDs(req, res) {
 
 /**
  * Returns a list of a user's Steam friends (if their friends list is public)
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getFriends(req, res) {
+    /** @type {{ id: string }} */
     const { id } = req.query;
     const { OK, BAD_REQUEST, NOT_FOUND, UNAUTHORIZED } = Response.HttpStatus;
     if (!isSteamID(id))
@@ -215,13 +257,17 @@ async function getFriends(req, res) {
         );
     const friendSummaries = await getUserSummaries(friends.map((f) => f.steamid));
 
-    Response.send(res, OK, friendSummaries);
+    return Response.send(res, OK, friendSummaries);
 }
 
 /**
- * Returns a list of Steam game capsules for a user's owned games
+ * Returns a list of Steam game capsules for a user's owned games.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getSteamCapsules(req, res) {
+    /** @type {{ id: string }} */
     const { id } = req.query;
     const { OK, BAD_REQUEST } = Response.HttpStatus;
 
@@ -246,12 +292,19 @@ async function getSteamCapsules(req, res) {
             image: `https://shared.steamstatic.com/store_item_assets/steam/apps/${id}/${gridImage}`,
         };
     });
-    Response.send(res, OK, grids);
+    return Response.send(res, OK, grids);
 }
 
 /**
+ 
+ */
+/**
  * Returns App Items from Steam IStoreBrowseService/GetItems
+ *
  * https://steamapi.xpaw.me/#IStoreBrowseService/GetItems
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getItems(req, res) {
     /** @type {{ids?: number[], groupedIDs?: Object.<string, number[]>, categories?: number[], releasedOnly?: boolean}} */
@@ -270,9 +323,9 @@ async function getItems(req, res) {
         ];
 
     /**
-     * @param {number[]} items
+     * @param {SteamStoreItem[]} items
      * @param {string} groupName
-     * @returns {number[]}
+     * @returns {SteamStoreItem[]}
      */
     const filterItems = (items, groupName = "") => {
         const result = items.filter((item) => {
@@ -314,6 +367,9 @@ async function getItems(req, res) {
 
 /**
  * Search for games using Steam Storefront API, queries: term, lang, cc (country code)
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function searchTitle(req, res) {
     const { term, lang = "en", cc = "US" } = req.query;
@@ -328,7 +384,12 @@ async function searchTitle(req, res) {
     return Response.send(res, OK, data);
 }
 
-/** Returns an image capsule of a Steam game using a Steam App ID */
+/**
+ * Returns an image capsule of a Steam game using a Steam App ID
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getGameCover(req, res) {
     const { appId } = req.query;
     const { OK, NOT_FOUND } = Response.HttpStatus;
@@ -343,7 +404,11 @@ async function getGameCover(req, res) {
 
 /**
  * Returns image capsules for multiple Steam games given an array of App IDs.
- * Returns a map of appId -> {url, thumb}; appIds with no official cover found are omitted.
+ *
+ * Returns a map of appId -> {url, thumb} (appIds with no official cover found are omitted).
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getGameCovers(req, res) {
     const { appIds } = req.body;
@@ -367,7 +432,10 @@ async function getGameCovers(req, res) {
 }
 
 /**
- * Returns a list of IDs for a user's Wishlist
+ * Returns a list of IDs for a user's Wishlist.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getWishListIDs(req, res) {
     const { id } = req.query;
@@ -394,18 +462,8 @@ async function getWishListIDs(req, res) {
     return Response.send(res, BAD_REQUEST, result);
 }
 
-/**
- * Returns a list of Items for a user's Wishlist
- * @deprecated Use getWishListIDs instead.
- */
-// eslint-disable-next-line no-unused-vars
-async function getWishlist(_req, res) {
-    const { GONE } = Response.HttpStatus;
-
-    return Response.sendMessage(res, GONE, "Deprecated, use getWishListIDs entry instead.");
-}
-
 const router = Router();
+router.use(requireAuth);
 router.get("/getUserIDFromVanityName", getUserIDFromVanityName);
 router.get("/getUserSummary", getUserSummary);
 router.get("/getUserLibrary", getUserLibrary);
@@ -420,4 +478,3 @@ router.get("/getWishListIDs", getWishListIDs);
 router.post("/getItems", getItems);
 
 export default router;
-

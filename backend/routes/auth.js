@@ -17,15 +17,21 @@ import { getAvatar } from "../services/avatarProxy.js";
 import { supabase, supabaseAuthFor } from "../supabaseClient.js";
 import { resolveBaseURL } from "../utils.js";
 
-/** @import { AuthenticationProvider, ExpressRequest, ExpressResponse, ExpressNext, SupabaseUser } from "#shared/types.js" */
+/** @import { AuthenticationProvider, ExpressRequest, ExpressResponse, ExpressNext, ExpressUser, SupabaseUser, Guest } from "#shared/types.js" */
 
 const router = Router();
 const LOGIN_FAILED_ROUTE = "/login?failed=true";
 // Not under /auth — that prefix is reserved for backend routes (see vite.config.js proxy).
 const EMAIL_CALLBACK_URL = `${resolveBaseURL("frontend")}/login/callback`;
 
-// Per IP over 15 minutes, each limiter keeps its own count.
-// Supabase sees all our requests as one IP.
+/**
+ * Creates a rate limiter, per IP over 15 minutes. Each limiter keeps its own count.
+ * Supabase sees all our requests as one IP.
+ * @param {number} limit - Max requests per window
+ * @param {string} error - Message sent once the limit is reached
+ * @param {Partial<import('express-rate-limit').Options>} [options] - Overrides the defaults
+ * @returns {import('express-rate-limit').RateLimitRequestHandler}
+ */
 function authLimiter(limit, error, options) {
     return rateLimit({
         windowMs: 15 * 60 * 1000,
@@ -51,14 +57,25 @@ const linkLimiter = authLimiter(20, "Too many attempts, please try again later."
 const oauthCallbackLimiter = authLimiter(30, "Too many login attempts, please try again later.");
 const guestLinkInfoLimiter = authLimiter(30, "Too many requests, please try again later.");
 
-// Stashes ?board=<shortId> in the session so it survives the OAuth round-trip; read by loginCallback below.
+/**
+ * Stashes ?board=<shortId> in the session so it survives the OAuth round-trip; read by loginCallback below.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @param {ExpressNext} next
+ * @returns {void}
+ */
 function stashBoardRedirect(req, res, next) {
     if (req.query.board) req.session.pendingBoardRedirect = req.query.board;
     else delete req.session.pendingBoardRedirect;
     next();
 }
 
-// Return function called after successful login
+/**
+ * Called after a successful login. Redirects to the board stashed by `stashBoardRedirect`, or `/board`.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<void>}
+ */
 async function loginCallback(req, res) {
     console.log(
         `Hello, ${req.user?.display_name || req.user?.username || "unknown user"} from ${req.user?.provider}! 👋`,
@@ -74,6 +91,11 @@ async function loginCallback(req, res) {
  * @returns {void}
  */
 function authCallback(provider) {
+    /**
+     * @param {ExpressRequest} req
+     * @param {ExpressResponse} res
+     * @param {ExpressNext} next
+     */
     return function handleAuthCallback(req, res, next) {
         passport.authenticate(
             provider,
@@ -138,7 +160,7 @@ async function saveAccountSettings(req, res) {
     if (error) return Response.send(res, INTERNAL_SERVER_ERROR, { error: error.message });
 
     invalidateUserCache(req.user.id);
-    Response.send(res, OK, { message: "Settings saved." });
+    return Response.send(res, OK, { message: "Settings saved." });
 }
 
 /**
@@ -185,14 +207,18 @@ async function deleteAccount(req, res) {
         });
     }
 
-    req.session.destroy((err) => {
-        if (err) {
-            return Response.send(res, INTERNAL_SERVER_ERROR, {
-                message: "Error deleting account: " + err,
-            });
-        }
-        res.clearCookie("connect.sid");
-        return Response.send(res, OK, { message: "Account Deleted" });
+    return new Promise((resolve) => {
+        req.session.destroy((err) => {
+            if (err) {
+                return resolve(
+                    Response.send(res, INTERNAL_SERVER_ERROR, {
+                        message: "Error deleting account: " + err,
+                    }),
+                );
+            }
+            res.clearCookie("connect.sid");
+            resolve(Response.send(res, OK, { message: "Account Deleted" }));
+        });
     });
 }
 
@@ -215,22 +241,28 @@ function emailProfileFrom(supabaseUser) {
  * @param {ExpressRequest} req
  * @param {ExpressResponse} res
  * @param {ExpressUser} user
- * @returns {Promise<any>}
+ * @returns {Promise<ExpressResponse>}
  */
 function logInAndRespond(req, res, user) {
     const { OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     return new Promise((resolve) => {
         req.logIn(user, (err) => {
             if (err) {
-                Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
+                resolve(Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message }));
             } else {
-                Response.send(res, OK, { user });
+                resolve(Response.send(res, OK, { user }));
             }
-            resolve();
         });
     });
 }
 
+/**
+ *
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @param {Guest} guest
+ * @returns {Promise<ExpressResponse>}
+ */
 async function establishGuestSession(req, res, guest) {
     // guest.id is its own generated key, not the Supabase Auth id (that's auth_user_id).
     const { data: updatedGuest, error } = await supabase
@@ -243,12 +275,24 @@ async function establishGuestSession(req, res, guest) {
     return logInAndRespond(req, res, updatedGuest);
 }
 
+/**
+ * Establish an email session.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @param {SupabaseUser} supabaseUser
+ * @returns {Promise<ExpressResponse>}
+ */
 async function establishEmailSession(req, res, supabaseUser) {
     const user = await upsertUser(emailProfileFrom(supabaseUser), "email");
     return logInAndRespond(req, res, user);
 }
 
-// Check if we have this email in our records.
+/**
+ * Check if we have this email in our records.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function emailExists(req, res) {
     const { BAD_REQUEST, OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { email } = req.body;
@@ -264,9 +308,15 @@ async function emailExists(req, res) {
         .limit(1);
     if (error) return Response.send(res, INTERNAL_SERVER_ERROR, { error: error.message });
 
-    Response.send(res, OK, { exists: data.length > 0 });
+    return Response.send(res, OK, { exists: data.length > 0 });
 }
 
+/**
+ * Sign up using an email and password via email provider.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function emailSignup(req, res) {
     const { BAD_REQUEST, OK, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { email, password } = req.body;
@@ -287,12 +337,18 @@ async function emailSignup(req, res) {
     }
 
     try {
-        await establishEmailSession(req, res, data.user);
+        return await establishEmailSession(req, res, data.user);
     } catch (err) {
-        Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
     }
 }
 
+/**
+ * Log in using an email and password via email provider.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function emailLogin(req, res) {
     const { BAD_REQUEST, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { email, password } = req.body;
@@ -311,12 +367,18 @@ async function emailLogin(req, res) {
     if (error) return Response.send(res, UNAUTHORIZED, { error: "Invalid email or password." });
 
     try {
-        await establishEmailSession(req, res, data.user);
+        return await establishEmailSession(req, res, data.user);
     } catch (err) {
-        Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
     }
 }
 
+/**
+ * Resend the confirmation email.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function emailResendConfirmation(req, res) {
     const { BAD_REQUEST, OK, TOO_MANY_REQUESTS } = Response.HttpStatus;
     const { email } = req.body;
@@ -333,11 +395,18 @@ async function emailResendConfirmation(req, res) {
         return Response.send(res, status, { error: error.message });
     }
 
-    Response.send(res, OK, { message: "Confirmation email sent." });
+    return Response.send(res, OK, { message: "Confirmation email sent." });
 }
 
 // With token_hash in the email template, nothing is consumed until the user clicks confirm on our callback page.
 const VERIFY_OTP_TYPES = new Set(["email", "signup", "magiclink"]);
+
+/**
+ * Confirms an email link by its `token_hash` and starts the session.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function emailVerify(req, res) {
     const { BAD_REQUEST, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { token_hash, type } = req.body;
@@ -357,6 +426,12 @@ async function emailVerify(req, res) {
     }
 }
 
+/**
+ * Sends a password reset email.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function emailForgotPassword(req, res) {
     const { BAD_REQUEST, OK, TOO_MANY_REQUESTS } = Response.HttpStatus;
     const { email } = req.body;
@@ -375,6 +450,13 @@ async function emailForgotPassword(req, res) {
 
 // in case suapbase rejects the new password and the user has to pick another one.
 const PASSWORD_RECOVERY_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * Sets a new password from a recovery link, then signs out all of the user's sessions and logs them back in.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function emailResetPassword(req, res) {
     const { BAD_REQUEST, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { token_hash, password, email } = req.body;
@@ -419,12 +501,19 @@ async function emailResetPassword(req, res) {
         closeUserSockets(user.id, "Your password was changed, please sign in again.");
         await logInAndRespond(req, res, user);
     } catch (err) {
-        Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: err.message });
     }
 }
 
 // Unless we want this feature, it's disabled for now.
 const MAGIC_LINK_ENABLED = false;
+
+/**
+ * Sends a magic sign-in link, while `MAGIC_LINK_ENABLED` is `true`.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function emailMagicLink(req, res) {
     const { BAD_REQUEST, OK, SERVICE_UNAVAILABLE, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     if (!MAGIC_LINK_ENABLED) {
@@ -446,7 +535,11 @@ async function emailMagicLink(req, res) {
     Response.send(res, OK, { message: "Magic link sent, check your email." });
 }
 
-// Accepts either a bare short id "asdfghjk" or a full pasted board link
+/**
+ * Accepts either a bare short id "asdfghjk" or a full pasted board link.
+ * @param {unknown} input
+ * @returns {string | null} The board's short id
+ */
 function extractBoardShortId(input) {
     if (!input || typeof input !== "string") return null;
     const trimmed = input.trim();
@@ -454,6 +547,11 @@ function extractBoardShortId(input) {
     return match ? match[1] : trimmed || null;
 }
 
+/**
+ * Finds a board's id by its short id.
+ * @param {string} shortId
+ * @returns {Promise<string | null>}
+ */
 async function findBoardIdByShortId(shortId) {
     const { data } = await supabase
         .from("boards")
@@ -463,7 +561,12 @@ async function findBoardIdByShortId(shortId) {
     return data?.id ?? null;
 }
 
-// Login for board-guest accounts
+/**
+ * Login for board-guest accounts, using their username, password and board link.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function guestLogin(req, res) {
     const { BAD_REQUEST, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { username, password, board } = req.body;
@@ -511,7 +614,12 @@ async function guestLogin(req, res) {
 const INVALID_GUEST_LINK =
     "This login link doesn't work anymore. Ask the board owner for a new one.";
 
-// The guest a login link belongs to, or null. Only works on the guest's own board.
+/**
+ * The guest a login link belongs to, or null. Only works on the guest's own board.
+ * @param {string} board - Board short id or link
+ * @param {string} token - Login link token
+ * @returns {Promise<Guest | null>}
+ */
 async function findLinkGuest(board, token) {
     const boardShortId = extractBoardShortId(board);
     if (!boardShortId) return null;
@@ -531,7 +639,12 @@ async function findLinkGuest(board, token) {
     return guest;
 }
 
-// Who a login link belongs to, shown before signing in.
+/**
+ * Who a login link belongs to, shown before signing in.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function guestLinkInfo(req, res) {
     const { OK, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     try {
@@ -545,7 +658,12 @@ async function guestLinkInfo(req, res) {
     }
 }
 
-// Login for board-guest accounts with their login link
+/**
+ * Login for board-guest accounts with their login link.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function guestLinkLogin(req, res) {
     const { UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     try {
@@ -557,7 +675,13 @@ async function guestLinkLogin(req, res) {
     }
 }
 
-// access_token comes from the URL fragment, which never reaches the server directly.
+/**
+ * Starts an email session from a Supabase `access_token`.
+ * The token comes from the URL fragment, which never reaches the server directly.
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse | void>}
+ */
 async function emailSession(req, res) {
     const { BAD_REQUEST, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { access_token } = req.body;

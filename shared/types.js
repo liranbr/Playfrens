@@ -3,6 +3,7 @@
  * @typedef {import('express').Response} ExpressResponse
  * @typedef {import('express').NextFunction} ExpressNext
  * @typedef {import('express').Request} ExpressRequest
+ * @typedef {Express.User} ExpressUser
  */
 
 // Supabase
@@ -25,7 +26,7 @@
 /**
  * @typedef {Object} Guest
  * @property {string} id
- * @property {string} name
+ * @property {string} display_name
  * @property {string | null} avatar_url
  */
 

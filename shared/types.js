@@ -1,8 +1,8 @@
 // Express
 /**
+ * @typedef {import('express').Request} ExpressRequest
  * @typedef {import('express').Response} ExpressResponse
  * @typedef {import('express').NextFunction} ExpressNext
- * @typedef {import('express').Request} ExpressRequest
  * @typedef {Express.User} ExpressUser
  */
 

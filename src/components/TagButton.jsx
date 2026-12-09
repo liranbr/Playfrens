@@ -136,8 +136,8 @@ const SidebarTBMenuButton = observer(({ tag, filterStore, dropdownOpen, setDropd
     // Friend tags linked to an account can only be managed by the owner or an assigned account
     const canManage = !isReadOnly && tag.isManageableBy({ accountId: userInfo?.id, isOwner });
     const isLinked = !!tag.linkedAccountIds?.length;
-    // Deleting a linked tag deletes its guest login, only the owner can do that
-    const canDelete = canManage && (isOwner || !isLinked);
+    // Deleting a tag removes it from every game (and deletes a linked guest), only the owner can do that
+    const canDelete = canManage && isOwner;
     const excludeLabel = filterStore.isTagExcluded(tag) ? "Undo Exclude" : "Exclude";
     const toggleExclusion = () => filterStore.toggleTagExclusion(tag);
 

@@ -55,7 +55,7 @@ const GameCard = observer(({ game }) => {
     const handleDrop = () => {
         setDraggedOver(false);
         if (!draggedTag || isReadOnly) return;
-        if (!draggedTag.isManageableBy({ accountId: userInfo?.id, isOwner })) {
+        if (!draggedTag.canTagGamesBy({ accountId: userInfo?.id, isOwner })) {
             return toastError(`You don't have permission to add ${draggedTag.name} to a game.`);
         }
         if (game.parties.length === 1) {

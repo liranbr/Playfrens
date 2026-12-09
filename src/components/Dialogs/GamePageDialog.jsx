@@ -38,10 +38,17 @@ import { GameCoverDisplay } from "@/components/GameCoverDisplay.jsx";
 
 const AddTagButton = ({ tagType, party }) => {
     const dataStore = useDataStore();
-    const allTagsOfType = [...dataStore.allTags[tagType].values()];
+    const { userInfo } = useUserStore();
+    const { isOwner } = useBoardStore();
+    const allTagsOfType = [...dataStore.allTags[tagType].values()].filter((t) =>
+        t.canTagGamesBy({ accountId: userInfo?.id, isOwner }),
+    );
     const tagsPartyDoesntHave = allTagsOfType.filter((t) => !party.hasTag(t));
     const [openDropdown, setOpenDropdown] = useState(false);
     const typeStrings = tagTypeStrings[tagType];
+
+    // Guests only get their own friend tag here, and no button once there's nothing to add
+    if (!isOwner && tagsPartyDoesntHave.length === 0) return <div />;
 
     if (tagsPartyDoesntHave.length !== 0)
         return (
@@ -81,8 +88,8 @@ const GPTagButton = observer(({ party, tag }) => {
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const { userInfo } = useUserStore();
     const { isOwner, isReadOnly } = useBoardStore();
-    // Friend tags linked to an account can only be managed by the owner or an assigned account
-    const canManage = !isReadOnly && tag.isManageableBy({ accountId: userInfo?.id, isOwner });
+    // Only the owner removes tags from games, guests can only remove their own friend tag
+    const canManage = !isReadOnly && tag.canTagGamesBy({ accountId: userInfo?.id, isOwner });
     const isOwn = !!userInfo?.isGuest && !!tag.linkedAccountIds?.includes(userInfo.id);
     const handleRemove = () => {
         party.removeTag(tag);
@@ -365,13 +372,15 @@ export const GamePageDialog = observer(({ open, closeDialog, game, openOnPartyID
     const [partyID, setPartyID] = useState(openOnPartyID ?? firstPartyIDThatPassesFilters());
     const party = game.getParty(partyID);
     const renamePartyRef = useRef(null);
-    const { isReadOnly } = useBoardStore();
+    const { isOwner, isReadOnly } = useBoardStore();
+
+    const canEditGame = !isReadOnly && isOwner;
 
     const dataStore = useDataStore();
     const partyReminders = party
         ? dataStore.sortedReminders.filter(
-              (reminder) => reminder.gameID === game.id && reminder.partyID === party.id,
-          )
+            (reminder) => reminder.gameID === game.id && reminder.partyID === party.id,
+        )
         : [];
 
     // Party (or game) may get deleted remotely while open, close instead of crashing.
@@ -430,7 +439,7 @@ export const GamePageDialog = observer(({ open, closeDialog, game, openOnPartyID
             <div className="gp-container">
                 <div className="gp-header">
                     <CenterAndEdgesRow>
-                        {isReadOnly ? (
+                        {!canEditGame ? (
                             <div />
                         ) : (
                             <GameOptionsButton
@@ -450,7 +459,7 @@ export const GamePageDialog = observer(({ open, closeDialog, game, openOnPartyID
                         partyID={partyID}
                         setPartyID={setPartyID}
                         renamePartyRef={renamePartyRef}
-                        readOnly={isReadOnly}
+                        readOnly={!canEditGame}
                     />
                 </div>
                 <div className="gp-header-shadow" />
@@ -481,7 +490,7 @@ export const GamePageDialog = observer(({ open, closeDialog, game, openOnPartyID
                                 onCommit={(value) => party.setNote(value)}
                                 active={open}
                                 maxLength={STRING_LIMITS.PARTY_NOTE}
-                                readOnly={isReadOnly}
+                                readOnly={!canEditGame}
                             />
                         </div>
 

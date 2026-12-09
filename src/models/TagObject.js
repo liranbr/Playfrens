@@ -100,6 +100,14 @@ export class TagObject {
         return true;
     }
 
+    /**
+     * Whether the viewer can add/remove this tag on games, override to change behavior
+     * @param {Object} viewer - Who's asking.
+     **/
+    canTagGamesBy({ isOwner }) {
+        return isOwner === true;
+    }
+
     toJSON() {
         return {
             type: this.type,
@@ -151,6 +159,11 @@ export class FriendTagObject extends TagObject {
     /** Any linked account may be able to add/edit this tag, besides the board owner. */
     isManageableBy({ accountId, isOwner }) {
         return isOwner === true || (!!accountId && this.linkedAccountIds.includes(accountId));
+    }
+
+    /** Linked accounts can join/leave games with their own tag. */
+    canTagGamesBy(viewer) {
+        return this.isManageableBy(viewer);
     }
 
     toString() {

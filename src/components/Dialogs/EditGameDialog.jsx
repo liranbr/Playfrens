@@ -95,6 +95,8 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 setCoverThumbURL,
                 coverIsOfficial,
                 setCoverIsOfficial,
+                isAdult,
+                setIsAdult,
                 coverIsAdult,
                 setCoverIsAdult,
                 sortingTitle,
@@ -107,7 +109,11 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 setSgdbID,
                 sgdbTitle,
                 setSgdbTitle,
-                advancedView,
+                userInfo,
+                isEditing,
+                advancedView, // TODO: Not needed
+                saveOnEnter,
+                handleGoToImport,
             }}
         >
             <DialogBase
@@ -119,65 +125,8 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 <VisuallyHidden>
                     <Dialog.Description>{dialogDescription}</Dialog.Description>
                 </VisuallyHidden>
-                <div className="edit-game-body">
-                    <div className="edit-game-fields">
-                        <fieldset>
-                            <GameSearch saveOnEnter={saveOnEnter} />
-                            {!advancedView && !userInfo.isGuest && !isEditing && (
-                                <div className="steam-import-informer">
-                                    <p>Would you like to import your Steam games library?</p>
-                                    <Button variant="secondary" onClick={handleGoToImport}>
-                                        Steam Import Page
-                                    </Button>
-                                </div>
-                            )}
 
-                            {(advancedView || sortingTitle) && (
-                                <>
-                                    <label>
-                                        Sorting Title
-                                        <LabelBadge />
-                                        <InfoIcon message="Helps sort franchises with irregular titles. e.g. 'Metroid Zero Mission = Metroid 1, Super Metroid = Metroid 3'" />
-                                    </label>
-
-                                    <input
-                                        value={sortingTitle}
-                                        onChange={(e) => setSortingTitle(e.target.value)}
-                                        onKeyDown={saveOnEnter}
-                                    />
-                                </>
-                            )}
-                            {advancedView && (
-                                <>
-                                    <label>
-                                        Adult Game
-                                        <InfoIcon message="Flag a game whose main theme focuses on sexual content." />
-                                    </label>
-                                    <Switch.Root
-                                        className="rx-switch"
-                                        id="adult-game-switch"
-                                        checked={isAdult}
-                                        onCheckedChange={setIsAdult}
-                                    >
-                                        <Switch.Thumb />
-                                    </Switch.Root>
-                                </>
-                            )}
-                            {advancedView && storeType !== storeTypes.custom && (
-                                <>
-                                    <label style={{ color: "#777" }}>
-                                        {storeDisplayNames[storeType] + " Game ID"}
-                                    </label>
-                                    <input disabled value={storeID} />
-                                </>
-                            )}
-                        </fieldset>
-                    </div>
-
-                    <div className="separator-vertical" />
-
-                    <CoverSelector saveOnEnter={saveOnEnter} />
-                </div>
+                {advancedView ? <EditGameBodyAdvanced /> : <EditGameBodySimple />}
 
                 <div className="rx-dialog-footer">
                     <div className="footer-left">
@@ -197,7 +146,81 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
     );
 }
 
-function GameSearch({ saveOnEnter }) {
+function EditGameBodySimple() {
+    const { sortingTitle, isEditing, userInfo, saveOnEnter, handleGoToImport } =
+        useContext(GameEntryContext);
+    return (
+        <div className="edit-game-body-simple">
+            <div className="edit-game-fields">
+                <fieldset>
+                    <GameSearch />
+
+                    {sortingTitle && <SortingTitle />}
+
+                    {!userInfo.isGuest && !isEditing && (
+                        <div className="steam-import-informer">
+                            {/* TODO: check, is this a dismissable hint? */}
+                            <p>Would you like to import your Steam games library?</p>
+                            <Button variant="secondary" onClick={handleGoToImport}>
+                                Steam Import Page
+                            </Button>
+                        </div>
+                    )}
+                </fieldset>
+            </div>
+
+            <div className="separator-vertical" />
+
+            <CoverSelector />
+        </div>
+    );
+}
+
+function EditGameBodyAdvanced() {
+    const { storeType, storeID, isAdult, setIsAdult } = useContext(GameEntryContext);
+
+    // TODO: add Steam Import shortcut
+    return (
+        <div className="edit-game-body-advanced">
+            <div className="edit-game-fields">
+                <fieldset>
+                    <GameSearch />
+
+                    <SortingTitle />
+
+                    <label>
+                        Adult Game
+                        <InfoIcon message="Flag a game whose main theme focuses on sexual content." />
+                    </label>
+                    <Switch.Root
+                        className="rx-switch"
+                        id="adult-game-switch"
+                        checked={isAdult}
+                        onCheckedChange={setIsAdult}
+                    >
+                        <Switch.Thumb />
+                    </Switch.Root>
+
+                    {storeType !== storeTypes.custom && (
+                        <>
+                            <label style={{ color: "#777" }}>
+                                {storeDisplayNames[storeType] + " Game ID"}
+                            </label>
+                            <input disabled value={storeID} />
+                            {/* TODO: Should this be disabled? */}
+                        </>
+                    )}
+                </fieldset>
+            </div>
+
+            <div className="separator-vertical" />
+
+            <CoverSelector />
+        </div>
+    );
+}
+
+function GameSearch() {
     const {
         title,
         setTitle,
@@ -207,6 +230,7 @@ function GameSearch({ saveOnEnter }) {
         setSgdbID,
         setSgdbTitle,
         setIsAdult,
+        saveOnEnter,
     } = useContext(GameEntryContext);
 
     const settingsStore = useSettingsStore();
@@ -266,7 +290,25 @@ function GameSearch({ saveOnEnter }) {
     );
 }
 
-function CoverSelector({ saveOnEnter }) {
+function SortingTitle() {
+    const { sortingTitle, setSortingTitle, saveOnEnter } = useContext(GameEntryContext);
+    return (
+        <>
+            <label>
+                Sorting Title
+                <LabelBadge />
+                <InfoIcon message="Helps sort franchises with irregular titles. e.g. 'Metroid Zero Mission = Metroid 1, Super Metroid = Metroid 3'" />
+            </label>
+            <input
+                value={sortingTitle}
+                onChange={(e) => setSortingTitle(e.target.value)}
+                onKeyDown={saveOnEnter}
+            />
+        </>
+    );
+}
+
+function CoverSelector() {
     const {
         title,
         coverImageURL,
@@ -281,6 +323,7 @@ function CoverSelector({ saveOnEnter }) {
         sgdbTitle,
         setSgdbTitle,
         advancedView,
+        saveOnEnter,
     } = useContext(GameEntryContext);
     const [loadingCovers, setLoadingCovers] = useState(false);
     const [animatedOnly, setAnimatedOnly] = useState(false);

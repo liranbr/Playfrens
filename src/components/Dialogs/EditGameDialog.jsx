@@ -327,7 +327,7 @@ const SteamImportHint = observer(() => {
         !isEditing && (
             <div className="steam-import-hint">
                 <BiLogoSteam className="steam-import-hint-icon" />
-                <p>Have Steam friends? You can import them in one go here:</p>
+                <p>Have Steam games? You can import them in one go here:</p>
                 <Button variant="secondary" onClick={handleGoToImport}>
                     Steam Import
                 </Button>

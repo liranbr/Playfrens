@@ -197,7 +197,8 @@ async function renameBoard(req, res) {
 // Only owners can change these, no one else!
 const OWNER_ONLY_BOARD_KEYS = ["settings", "defaultFilters"];
 
-// Guests can edit/reorder/remove entries in these collections but cannot add new ones.
+// Guests can't add or delete entries in these collections. They can edit tags, but in games
+// they can only join or leave parties with their own friend tag.
 const GUEST_NO_ADD_KEYS = ["allGames", "allFriends", "allCategories", "allStatuses"];
 
 // Anything outside this list only changes through a full save (e.g. restore from backup).
@@ -219,6 +220,35 @@ function preserveLinkedAccountIds(storedFriends, incomingFriends) {
     return incomingFriends.map(([id, json]) => {
         const linkedAccountIds = storedById.get(id)?.linkedAccountIds ?? [];
         return [id, { ...json, linkedAccountIds }];
+    });
+}
+
+/**
+ * Builds the games a guest's update where the stored games with only the guest's own
+ * friend tags joined or left in existing parties. Everything else? We ignore.
+ * @param {[string, object][] | undefined} storedGames
+ * @param {[string, object][]} incomingGames
+ * @param {Set<string>} ownTagIds Friend tags linked to the guest
+ * @returns {[string, object][]}
+ */
+function applyGuestPartyChanges(storedGames, incomingGames, ownTagIds) {
+    const incomingById = new Map(incomingGames);
+    console.log(incomingGames);
+    return (storedGames ?? []).map(([id, game]) => {
+        if (!game.parties) return [id, game];
+        const incomingParties = incomingById.get(id)?.parties ?? [];
+        const parties = game.parties.map((party) => {
+            const incoming = incomingParties.find((p) => p.id === party.id);
+            if (!incoming) return party;
+            const storedFriends = party.tagIDs?.friend ?? [];
+            const incomingFriends = incoming.tagIDs?.friend ?? [];
+            const friend = [
+                ...storedFriends.filter((t) => !ownTagIds.has(t) || incomingFriends.includes(t)),
+                ...incomingFriends.filter((t) => ownTagIds.has(t) && !storedFriends.includes(t)),
+            ];
+            return { ...party, tagIDs: { ...party.tagIDs, friend } };
+        });
+        return [id, { ...game, parties }];
     });
 }
 
@@ -261,14 +291,24 @@ async function updateBoard(req, res) {
                 error: "Only the board owner can add new games or tags.",
             });
         }
-        if (path[0] === "allFriends") {
-            // Deleting a linked tag deletes its guest, so that's for the owner only.
-            if (removedFriends.some(([, json]) => json?.linkedAccountIds?.length)) {
+        if (path[0] === "allGames") {
+            const ownTagIds = new Set(
+                (req.board.board.allFriends ?? [])
+                    .filter(([, json]) => json?.linkedAccountIds?.includes(req.user.id))
+                    .map(([id]) => id),
+            );
+            value = applyGuestPartyChanges(req.board.board.allGames, value, ownTagIds);
+            console.log(value);
+        } else {
+            // Deleting a tag removes it from every game, and a linked one deletes its guest.
+            if ([...existingIds].some((id) => !incomingIds.has(id))) {
                 return Response.send(res, FORBIDDEN, {
-                    error: "Only the board owner can delete a tag linked to an account.",
+                    error: "Only the board owner can delete tags.",
                 });
             }
-            value = preserveLinkedAccountIds(req.board.board.allFriends, value);
+            if (path[0] === "allFriends") {
+                value = preserveLinkedAccountIds(req.board.board.allFriends, value);
+            }
         }
     }
 

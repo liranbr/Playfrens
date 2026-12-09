@@ -113,14 +113,15 @@ const ReadOnlyBadge = observer(() => {
 
 const GuestBadge = observer(() => {
     const { activeBoard } = useBoardStore();
+    const { userInfo } = useUserStore();
     const ownerName = activeBoard?.owner?.displayName ?? "the owner of this board";
     return (
         <SimpleTooltip
-            message={`Your guest user was made by ${ownerName}. Create an account to create your own boards.`}
+            message={`Your guest user was made by ${ownerName}. As a Guest in a Playfrens board, you can see and use the board, but can only control yourself in it, to join or leave games.`}
         >
             <div className="guest-badge">
-                <MdOutlineVisibility />
-                Guest
+                <MdPerson />
+                Guest - {userInfo.displayName}
             </div>
         </SimpleTooltip>
     );

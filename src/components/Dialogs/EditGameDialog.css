@@ -28,6 +28,10 @@
         flex-direction: row;
         overflow: hidden;
 
+        .covers-gallery {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
         .separator-vertical {
             margin: 0 1.25rem; /* same as the dialog's padding */
         }
@@ -41,6 +45,11 @@
         flex: 1 1 0;
         display: flex;
         flex-direction: column;
+        overflow: hidden;
+
+        .covers-gallery {
+            grid-template-columns: repeat(3, 1fr);
+        }
     }
 
     .edit-game-fields {
@@ -76,6 +85,7 @@
         flex: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0;
         --covers-gallery-padding: 1rem; /* padding to give space for selection highlight */
 
         input {
@@ -84,7 +94,6 @@
 
         .covers-gallery {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
             gap: 1rem;
             padding: 1rem calc(0.75rem - var(--scrollbar-width));
             overflow-y: auto;

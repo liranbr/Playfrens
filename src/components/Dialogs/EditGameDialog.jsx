@@ -22,6 +22,7 @@ import { HttpStatus } from "#shared/http.js";
 import { STRING_LIMITS } from "#shared/boardLimits.js";
 import { BiLogoSteam } from "react-icons/bi";
 import { MdClose } from "react-icons/md";
+import { observer } from "mobx-react-lite";
 
 const GameEntryContext = createContext(null);
 
@@ -29,6 +30,7 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
     const dataStore = useDataStore();
     const { userInfo } = useUserStore();
     const [title, setTitle] = useState(game?.title ?? "");
+    const [focusTitle, setFocusTitle] = useState(true);
     const [coverImageURL, setCoverImageURL] = useState(game?.coverImageURL ?? "");
     const [coverThumbURL, setCoverThumbURL] = useState(game?.coverThumbURL ?? "");
     const [coverIsOfficial, setCoverIsOfficial] = useState(game?.coverIsOfficial ?? false);
@@ -98,6 +100,8 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
             value={{
                 title,
                 setTitle,
+                focusTitle,
+                setFocusTitle,
                 coverImageURL,
                 setCoverImageURL,
                 coverThumbURL,
@@ -120,7 +124,7 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 setSgdbTitle,
                 userInfo,
                 isEditing,
-                advancedView, // TODO: Not needed
+                advancedView,
                 saveOnEnter,
                 handleGoToImport,
             }}
@@ -168,8 +172,6 @@ function EditGameBodySimple() {
                     {sortingTitle && <SortingTitle />}
                 </fieldset>
             </div>
-
-            <div className="separator-vertical" />
 
             <CoverSelector />
         </div>
@@ -226,6 +228,8 @@ function GameSearch() {
     const {
         title,
         setTitle,
+        focusTitle,
+        setFocusTitle,
         storeType,
         setStoreType,
         setStoreID,
@@ -266,6 +270,7 @@ function GameSearch() {
                 value={storeType}
                 onValueChange={(value) => {
                     if (value) setStoreType(value); // to avoid empty values
+                    setFocusTitle(true);
                 }}
             >
                 {Object.entries(storeDisplayNames)
@@ -281,7 +286,8 @@ function GameSearch() {
                 key={"searchselect-" + storeType} // Remount when switching so we can clear setResults and query, relevant when adding new games.
                 value={title}
                 onValueChange={setTitle}
-                autoFocus
+                autoFocus={focusTitle}
+                onFocus={() => setFocusTitle(false)}
                 placeholder={titlePlaceholder}
                 onQuery={searchTitle}
                 onKeyDown={saveOnEnter}
@@ -310,7 +316,7 @@ function SortingTitle() {
     );
 }
 
-function SteamImportHint() {
+const SteamImportHint = observer(() => {
     const { isEditing, userInfo, handleGoToImport, advancedView } = useContext(GameEntryContext);
     const STEAM_HINT_KEY = "steam-game-import";
     const hintDismissed = globalHintStore.isDismissed(STEAM_HINT_KEY);
@@ -338,7 +344,7 @@ function SteamImportHint() {
             </div>
         )
     );
-}
+});
 
 function CoverSelector() {
     const {

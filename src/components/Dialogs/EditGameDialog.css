@@ -17,6 +17,11 @@
         flex: 0 1 fit-content;
     }
 
+    .div-vert {
+        display: flex;
+        flex-direction: column;
+    }
+
     .edit-game-body-advanced {
         flex: 1 1 0;
         display: flex;
@@ -25,6 +30,10 @@
 
         .separator-vertical {
             margin: 0 1.25rem; /* same as the dialog's padding */
+        }
+
+        .edit-game-fields {
+            flex: 1;
         }
     }
 
@@ -35,9 +44,12 @@
     }
 
     .edit-game-fields {
-        flex: 1;
         fieldset {
-            height: 100%;
+            gap: 1.5rem;
+
+            label {
+                margin-top: 0;
+            }
         }
 
         .title-and-toggle {
@@ -56,14 +68,8 @@
             }
         }
 
-        .steam-import-informer {
-            font-size: 1rem;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            gap: 0.75rem;
+        .steam-import-hint {
+            margin-bottom: 0;
         }
     }
     .cover-art-selector {

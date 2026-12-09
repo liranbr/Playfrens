@@ -11,7 +11,14 @@ import {
     useDataStore,
     useUserStore,
 } from "@/stores";
-import { Button, FriendAvatar, IconButton, InfoIcon, LabelBadge, MultiCombobox } from "@/components";
+import {
+    Button,
+    FriendAvatar,
+    IconButton,
+    InfoIcon,
+    LabelBadge,
+    MultiCombobox,
+} from "@/components";
 import { useEffect, useState } from "react";
 import { BiLogoSteam } from "react-icons/bi";
 import { MdClose } from "react-icons/md";
@@ -150,7 +157,9 @@ export const EditTagDialog = observer(function EditTagDialog({
                         className="steam-import-hint-dismiss"
                         icon={<MdClose />}
                         aria-label="Dismiss"
-                        onClick={() => globalHintStore.dismiss(STEAM_HINT_KEY, "Add Friend Hint")}
+                        onClick={() =>
+                            globalHintStore.dismiss(STEAM_HINT_KEY, "Import Steam Friends Hint")
+                        }
                     />
                 </div>
             )}
@@ -217,10 +226,8 @@ export const EditTagDialog = observer(function EditTagDialog({
                         {/* Restore when we implement collaborator accounts  */}
                         {/* {isEdit && isOwner && <AssignedAccountsSection tag={editingTag} />} */}
                     </>
-                )
-                }
+                )}
             </fieldset>
-
 
             <div className="rx-dialog-footer">
                 {isFriend && !editingTag?.steamID && !editingTag?.iconURL && (

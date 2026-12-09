@@ -1,7 +1,14 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import { Dialogs, globalDialogStore, useDataStore, useSettingsStore, useUserStore } from "@/stores";
-import { Button, Spinner, SearchSelect, InfoIcon, LabelBadge } from "@/components";
+import {
+    Dialogs,
+    globalDialogStore,
+    globalHintStore,
+    useDataStore,
+    useSettingsStore,
+    useUserStore,
+} from "@/stores";
+import { Button, Spinner, SearchSelect, InfoIcon, LabelBadge, IconButton } from "@/components";
 import { DialogBase } from "./DialogRoot.jsx";
 import { createContext, useContext, useEffect, useState } from "react";
 import "./GamePageDialog.css";
@@ -13,6 +20,8 @@ import { getOfficialCoverImageURL, searchTitleOnStore, sgdbDatedTitle } from "@/
 import { GameCoverDisplay } from "@/components/GameCoverDisplay.jsx";
 import { HttpStatus } from "#shared/http.js";
 import { STRING_LIMITS } from "#shared/boardLimits.js";
+import { BiLogoSteam } from "react-icons/bi";
+import { MdClose } from "react-icons/md";
 
 const GameEntryContext = createContext(null);
 
@@ -147,25 +156,16 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
 }
 
 function EditGameBodySimple() {
-    const { sortingTitle, isEditing, userInfo, saveOnEnter, handleGoToImport } =
-        useContext(GameEntryContext);
+    const { sortingTitle } = useContext(GameEntryContext);
     return (
         <div className="edit-game-body-simple">
             <div className="edit-game-fields">
                 <fieldset>
+                    <SteamImportHint />
+
                     <GameSearch />
 
                     {sortingTitle && <SortingTitle />}
-
-                    {!userInfo.isGuest && !isEditing && (
-                        <div className="steam-import-informer">
-                            {/* TODO: check, is this a dismissable hint? */}
-                            <p>Would you like to import your Steam games library?</p>
-                            <Button variant="secondary" onClick={handleGoToImport}>
-                                Steam Import Page
-                            </Button>
-                        </div>
-                    )}
                 </fieldset>
             </div>
 
@@ -179,7 +179,6 @@ function EditGameBodySimple() {
 function EditGameBodyAdvanced() {
     const { storeType, storeID, isAdult, setIsAdult } = useContext(GameEntryContext);
 
-    // TODO: add Steam Import shortcut
     return (
         <div className="edit-game-body-advanced">
             <div className="edit-game-fields">
@@ -188,28 +187,31 @@ function EditGameBodyAdvanced() {
 
                     <SortingTitle />
 
-                    <label>
-                        Adult Game
-                        <InfoIcon message="Flag a game whose main theme focuses on sexual content." />
-                    </label>
-                    <Switch.Root
-                        className="rx-switch"
-                        id="adult-game-switch"
-                        checked={isAdult}
-                        onCheckedChange={setIsAdult}
-                    >
-                        <Switch.Thumb />
-                    </Switch.Root>
+                    <div className="div-vert">
+                        <label>
+                            Adult Game
+                            <InfoIcon message="Flag a game whose main theme focuses on sexual content." />
+                        </label>
+                        <Switch.Root
+                            className="rx-switch"
+                            id="adult-game-switch"
+                            checked={isAdult}
+                            onCheckedChange={setIsAdult}
+                        >
+                            <Switch.Thumb />
+                        </Switch.Root>
+                    </div>
 
                     {storeType !== storeTypes.custom && (
-                        <>
+                        <div className="div-vert">
                             <label style={{ color: "#777" }}>
                                 {storeDisplayNames[storeType] + " Game ID"}
                             </label>
-                            <input disabled value={storeID} />
-                            {/* TODO: Should this be disabled? */}
-                        </>
+                            <input value={storeID} />
+                        </div>
                     )}
+
+                    <SteamImportHint />
                 </fieldset>
             </div>
 
@@ -293,7 +295,7 @@ function GameSearch() {
 function SortingTitle() {
     const { sortingTitle, setSortingTitle, saveOnEnter } = useContext(GameEntryContext);
     return (
-        <>
+        <div className="div-vert">
             <label>
                 Sorting Title
                 <LabelBadge />
@@ -304,7 +306,37 @@ function SortingTitle() {
                 onChange={(e) => setSortingTitle(e.target.value)}
                 onKeyDown={saveOnEnter}
             />
-        </>
+        </div>
+    );
+}
+
+function SteamImportHint() {
+    const { isEditing, userInfo, handleGoToImport, advancedView } = useContext(GameEntryContext);
+    const STEAM_HINT_KEY = "steam-game-import";
+    const hintDismissed = globalHintStore.isDismissed(STEAM_HINT_KEY);
+    // in Simple, it's a dismissable hint. in Advanced, it's always visible.
+    return (
+        (advancedView || !hintDismissed) &&
+        !userInfo.isGuest &&
+        !isEditing && (
+            <div className="steam-import-hint">
+                <BiLogoSteam className="steam-import-hint-icon" />
+                <p>Have Steam friends? You can import them in one go here:</p>
+                <Button variant="secondary" onClick={handleGoToImport}>
+                    Steam Import
+                </Button>
+                {!advancedView && (
+                    <IconButton
+                        className="steam-import-hint-dismiss"
+                        icon={<MdClose />}
+                        aria-label="Dismiss"
+                        onClick={() =>
+                            globalHintStore.dismiss(STEAM_HINT_KEY, "Import Steam Games hint")
+                        }
+                    />
+                )}
+            </div>
+        )
     );
 }
 
@@ -313,7 +345,6 @@ function CoverSelector() {
         title,
         coverImageURL,
         setCoverImageURL,
-        // coverThumbURL,
         setCoverThumbURL,
         setCoverIsOfficial,
         setCoverIsAdult,

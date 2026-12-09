@@ -43,7 +43,7 @@ import { Section } from "@/components/common/Settings/index.js";
 async function handleCopyLink(guest, boardId, activeBoard) {
     try {
         const { token } = await getBoardGuestLoginLink(boardId, guest.id);
-        const text = buildGuestInvite(activeBoard, guest.username, token);
+        const text = buildGuestInvite(activeBoard, guest, token);
         await copyToClipboard(text, `Login link for ${guest.displayName} copied!`);
     } catch (err) {
         toastError(err.message);
@@ -52,14 +52,12 @@ async function handleCopyLink(guest, boardId, activeBoard) {
 
 // The token is attached after "#" which makes it impossible for bots and so on to read this or go to the server.
 // Without a token it opens the password login instead.
-function buildGuestInvite(board, username, token, password) {
+function buildGuestInvite(board, guest, token, password) {
     const url = `${window.location.origin}/board/${board.shortId}`;
     return [
-        `This is your login link for "${board.name}" on Playfrens:`,
-        token ? `${url}#${token}` : `${url}/${encodeURIComponent(username)}`,
-        "",
-        `Username: ${username}`,
-        ...(password ? [`Password: ${password}`] : []),
+        `This is your guest login link for the Playfrens board ${board.name}, as ${guest.displayName}`,
+        token ? `${url}#${token}` : `${url}/${encodeURIComponent(guest.username)}`,
+        ...(password ? ["", `Password: ${password}`] : []),
     ].join("\n");
 }
 
@@ -131,7 +129,7 @@ export const MembersTab = observer(() => {
                 password: result.password,
                 text: buildGuestInvite(
                     activeBoard,
-                    username,
+                    result.guest,
                     result.loginLink?.token,
                     result.password,
                 ),
@@ -223,8 +221,8 @@ export const MembersTab = observer(() => {
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                    <GuestMenuButton user={user} />
-                                                )}
+                                                        <GuestMenuButton user={user} />
+                                                    )}
                                             </>
                                         )}
                                     </div>

@@ -135,6 +135,9 @@ const SidebarTBMenuButton = observer(({ tag, filterStore, dropdownOpen, setDropd
     const { isOwner, isReadOnly } = useBoardStore();
     // Friend tags linked to an account can only be managed by the owner or an assigned account
     const canManage = !isReadOnly && tag.isManageableBy({ accountId: userInfo?.id, isOwner });
+    const isLinked = !!tag.linkedAccountIds?.length;
+    // Deleting a linked tag deletes its guest login, only the owner can do that
+    const canDelete = canManage && (isOwner || !isLinked);
     const excludeLabel = filterStore.isTagExcluded(tag) ? "Undo Exclude" : "Exclude";
     const toggleExclusion = () => filterStore.toggleTagExclusion(tag);
 
@@ -146,6 +149,10 @@ const SidebarTBMenuButton = observer(({ tag, filterStore, dropdownOpen, setDropd
     const openDeleteDialog = () => {
         globalDialogStore.open(Dialogs.DeleteWarning, {
             itemName: tag.name,
+            description: isLinked
+                ? "Any guest login linked only to this tag will be deleted and signed out everywhere."
+                : undefined,
+            countdownSeconds: isLinked ? 5 : 0,
             deleteFunction: () => {
                 filterStore.removeFiltersOfTag(tag);
                 dataStore.deleteTag(tag);
@@ -167,7 +174,7 @@ const SidebarTBMenuButton = observer(({ tag, filterStore, dropdownOpen, setDropd
                     <MdEdit /> Edit
                 </Dropdown.Item>
             )}
-            {canManage && (
+            {canDelete && (
                 <Dropdown.Item data-danger onClick={openDeleteDialog}>
                     <MdDeleteOutline /> Delete
                 </Dropdown.Item>

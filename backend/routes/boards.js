@@ -245,6 +245,10 @@ async function updateBoard(req, res) {
     if (OWNER_ONLY_BOARD_KEYS.includes(path[0]) && !req.isBoardOwner) {
         return Response.send(res, FORBIDDEN, { error: "Only the board owner can change this." });
     }
+    const incomingTagIds = path[0] === "allFriends" ? new Set(value.map(([id]) => id)) : null;
+    const removedFriends = incomingTagIds
+        ? (req.board.board.allFriends ?? []).filter(([id]) => !incomingTagIds.has(id))
+        : [];
     if (GUEST_NO_ADD_KEYS.includes(path[0]) && !req.isBoardOwner) {
         const collectionIds = (value) => {
             return new Set((Array.isArray(value) ? value : []).map((entry) => entry?.[0]));
@@ -258,6 +262,12 @@ async function updateBoard(req, res) {
             });
         }
         if (path[0] === "allFriends") {
+            // Deleting a linked tag deletes its guest, so that's for the owner only.
+            if (removedFriends.some(([, json]) => json?.linkedAccountIds?.length)) {
+                return Response.send(res, FORBIDDEN, {
+                    error: "Only the board owner can delete a tag linked to an account.",
+                });
+            }
             value = preserveLinkedAccountIds(req.board.board.allFriends, value);
         }
     }
@@ -284,10 +294,45 @@ async function updateBoard(req, res) {
         value,
         lastUpdated: newLastUpdated,
     });
+    if (removedFriends.length) await removeGuestsOfDeletedTags(req.board, removedFriends);
     return Response.send(res, OK, {
         message: "Board updated (partial)",
         lastUpdated: newLastUpdated,
     });
+}
+
+/**
+ * Deletes this board's guests whose only linked tags were just deleted, which signs them out everywhere.
+ * Uses the stored links, not the client's.
+ * @param {Record<string, any>} board The board row via `req.board`, from before the tags were deleted.
+ * @param {[string, FriendTag][]} removedFriends
+ * @returns {Promise<void>}
+ */
+async function removeGuestsOfDeletedTags(board, removedFriends) {
+    const linksOf = (entries) => entries.flatMap(([, json]) => json?.linkedAccountIds ?? []);
+    const removedIds = new Set(removedFriends.map(([id]) => id));
+    const keptFriends = (board.board.allFriends ?? []).filter(([id]) => !removedIds.has(id));
+    const stillLinked = new Set(linksOf(keptFriends));
+    const orphanedIds = [...new Set(linksOf(removedFriends))].filter((id) => !stillLinked.has(id));
+    if (orphanedIds.length === 0) return;
+
+    // home_board_id keeps the owner and other boards' guests out of this.
+    const { data: guests, error } = await supabase
+        .from("guests")
+        .select("*")
+        .eq("home_board_id", board.id)
+        .in("id", orphanedIds);
+    if (error) return console.error("Error loading guests of deleted tags:", error);
+
+    for (const guest of guests ?? []) {
+        try {
+            await deleteGuestRow(guest);
+            closeUserSockets(guest.id, "Your friend tag was deleted from the board.");
+        } catch (err) {
+            console.error(`Error deleting guest ${guest.id} of a deleted tag:`, err);
+        }
+    }
+    if (guests?.length) broadcastToBoard(board.id, { type: "users-changed" });
 }
 
 /**

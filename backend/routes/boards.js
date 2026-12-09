@@ -10,8 +10,8 @@ import {
 import { validateBoardData, validateBoardValue } from "#shared/boardValidation.js";
 import { Response } from "../response.js";
 import { supabase } from "../supabaseClient.js";
-import { requireAuth } from "../auth/requireAuth.js";
-import { requireBoardAccess, permissionLevel } from "../auth/requireBoardAccess.js";
+import { requireAuth } from "../middleware/requireAuth.js";
+import { requireBoardAccess } from "../middleware/requireBoardAccess.js";
 import {
     deleteGuestRow,
     insertBoard,
@@ -27,6 +27,7 @@ import { destroyUserSessions } from "../auth/SupabaseSessionStore.js";
 import { broadcastToBoard, closeUserSockets } from "../ws/boardSocket.js";
 import { slugifyUsername } from "../utils.js";
 import validator from "validator";
+import { permissionLevel } from "../middleware/permissionLevel.js";
 
 /** @import { ExpressRequest, ExpressResponse, FriendTag } from "#shared/types.js" */
 
@@ -1054,3 +1055,4 @@ router.delete(
 );
 
 export default router;
+

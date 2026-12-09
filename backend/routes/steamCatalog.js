@@ -3,7 +3,7 @@ import { Router } from "express";
 import { Response } from "../response.js";
 import { supabase } from "../supabaseClient.js";
 import { syncSteamAppList, enrichAppTypes } from "../services/steamCatalogSync.js";
-import { requireAuth } from "../auth/requireAuth.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 
 /** @import { ExpressRequest, ExpressResponse } from "#shared/types.js" */
 
@@ -107,3 +107,4 @@ router.post("/enrichTypes", enrichTypes);
 router.get("/search", requireAuth, searchCatalog);
 
 export default router;
+

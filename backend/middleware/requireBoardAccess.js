@@ -40,17 +40,3 @@ export async function requireBoardAccess(req, res, next) {
     next();
 }
 
-/**
- * Verify the permission level required for this request, for now, only Owner level.
- * Don't use this middleware on routes anyone is allowed to use.
- */
-export const permissionLevel = {
-    Owner(req, res, next) {
-        if (!req.isBoardOwner) {
-            return Response.send(res, Response.HttpStatus.FORBIDDEN, {
-                error: "Only the board owner can do this.",
-            });
-        }
-        next();
-    },
-};

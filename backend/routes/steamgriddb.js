@@ -3,7 +3,7 @@ import { Router } from "express";
 import SGDB from "steamgriddb";
 import { Response } from "../response.js";
 import { strToBool } from "../utils.js";
-import { requireAuth } from "../auth/requireAuth.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 
 /** @import { ExpressRequest, ExpressResponse } from "#shared/types.js" */
 
@@ -100,3 +100,4 @@ router.get("/getGameFromStore", getGameFromStore);
 router.get("/searchTitle", searchTitle);
 
 export default router;
+

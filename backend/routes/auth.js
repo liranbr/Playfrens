@@ -2,7 +2,7 @@ import { Router } from "express";
 import passport from "passport";
 import rateLimit from "express-rate-limit";
 import { Response } from "../response.js";
-import { requireAuth } from "../auth/requireAuth.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 import {
     deleteUserAccountRow,
     findAccountById,
@@ -748,3 +748,4 @@ router.get("/google/callback", oauthCallbackLimiter, authCallback("google"));
 router.get("/discord/callback", oauthCallbackLimiter, authCallback("discord"));
 
 export default router;
+

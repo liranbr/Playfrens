@@ -3,7 +3,7 @@ import { Router } from "express";
 import SteamAPI from "steamapi";
 import { Response } from "../response.js";
 import { includesAny, isImageUrlValid } from "../utils.js";
-import { requireAuth } from "../auth/requireAuth.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 
 /** @import { UserSummary } from "steamapi" */
 /** @import { ExpressRequest, ExpressResponse, SteamStoreItem } from "#shared/types.js" */
@@ -478,3 +478,4 @@ router.get("/getWishListIDs", getWishListIDs);
 router.post("/getItems", getItems);
 
 export default router;
+

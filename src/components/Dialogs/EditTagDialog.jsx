@@ -214,7 +214,8 @@ export const EditTagDialog = observer(function EditTagDialog({
                                 </Button>
                             </>
                         )}
-                        {isEdit && isOwner && <AssignedAccountsSection tag={editingTag} />}
+                        {/* Restore when we implement collaborator accounts  */}
+                        {/* {isEdit && isOwner && <AssignedAccountsSection tag={editingTag} />} */}
                     </>
                 )
                 }

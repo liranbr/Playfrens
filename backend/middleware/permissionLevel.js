@@ -1,4 +1,4 @@
-import { Response } from "../response";
+import { Response } from "../response.js";
 
 /**
  * @import { ExpressRequest, ExpressResponse, ExpressNext} from "#shared/types.js"

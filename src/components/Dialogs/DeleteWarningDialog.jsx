@@ -7,6 +7,7 @@ export function DeleteWarningDialog({
     open,
     closeDialog,
     itemName,
+    title = `Delete '${itemName}'`,
     deleteFunction,
     description,
     countdownSeconds = 0,
@@ -26,7 +27,7 @@ export function DeleteWarningDialog({
 
     return (
         <DialogBase open={open} onOpenChange={closeDialog}>
-            <Dialog.Title>Delete &apos;{itemName}&apos;</Dialog.Title>
+            <Dialog.Title>{title}</Dialog.Title>
             <Dialog.Description>
                 Are you sure you want to delete <b>{itemName}</b>? {description} This action cannot
                 be undone.

@@ -680,14 +680,17 @@ async function signOutGuest(req, res) {
 
 /**
  * Removes a guest from this board.
- * @permission Owner
+ * @permission Owner (or the guest deleting themselves)
  * @param {ExpressRequest} req
  * @param {ExpressResponse} res
  * @returns {Promise<ExpressResponse>}
  */
 async function removeGuest(req, res) {
-    const { OK, BAD_REQUEST, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
+    const { OK, BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { userId } = req.params;
+    if (!req.isBoardOwner && req.user.id !== userId) {
+        return Response.send(res, FORBIDDEN, { error: "Only the board owner can do this." });
+    }
     const { data: guest, error: fetchError } = await supabase
         .from("guests")
         .select("*")
@@ -932,7 +935,7 @@ router.post("/:boardId/history", requireBoardAccess, appendBoardHistory);
 router.delete("/:boardId", requireBoardAccess, permissionLevel.Owner, deleteBoard);
 router.get("/:boardId/users", requireBoardAccess, listBoardUsers);
 router.post("/:boardId/guests", requireBoardAccess, permissionLevel.Owner, createGuest);
-router.delete("/:boardId/guests/:userId", requireBoardAccess, permissionLevel.Owner, removeGuest);
+router.delete("/:boardId/guests/:userId", requireBoardAccess, removeGuest);
 router.post("/:boardId/guests/:userId/password", requireBoardAccess, setGuestPassword);
 router.post(
     "/:boardId/guests/:userId/login-link",

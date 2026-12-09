@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { Button } from "@/components";
-import { globalDataStore, userStore } from "@/stores";
+import { Dialogs, globalBoardStore, globalDataStore, globalDialogStore, userStore } from "@/stores";
 import { tagTypes } from "@/models";
 import { HttpStatus } from "#shared/http.js";
 import { toastError, toastSuccess } from "@/Utils";
 import { useDelayedButton } from "@/hooks/useDelayedButton.jsx";
+import { removeBoardGuest } from "@/APIUtils.js";
+import { closeBoardSocket, subscribeToBoard } from "@/services/BoardSocket.js";
 
 const PROVIDER_LABELS = {
     steam: "Steam",
@@ -34,7 +36,7 @@ export const AccountTab = observer(() => {
                 </dd>
             </dl>
 
-            {!userInfo.isGuest && <DeleteAccountButton />}
+            {userInfo.isGuest ? <DeleteGuestAccountButton /> : <DeleteAccountButton />}
         </>
     );
 });
@@ -70,6 +72,39 @@ const DeleteAccountButton = () => {
     ) : (
         <Button variant="danger" disabled={delayOngoing} onClick={deleteAccountFunction}>
             {delayOngoing ? `Are you sure? (${secondsRemaining}s)` : "Yes, Delete Account"}
+        </Button>
+    );
+};
+
+const DeleteGuestAccountButton = () => {
+    const openDialog = () => {
+        const { activeBoardId: boardId, activeBoard } = globalBoardStore;
+        const ownerName = activeBoard?.owner?.displayName ?? "the board owner";
+
+        const deleteGuestAccount = async () => {
+            closeBoardSocket();
+            try {
+                await removeBoardGuest(boardId, userStore.userInfo.id);
+                toastSuccess("Guest account deleted. Signing out..", "", { silent: true });
+                setTimeout(() => window.location.assign("/"), 3000);
+            } catch (err) {
+                subscribeToBoard(boardId);
+                toastError(err.message);
+            }
+        };
+
+        globalDialogStore.open(Dialogs.DeleteWarning, {
+            title: "Delete Guest Account",
+            itemName: "your guest account",
+            description: `You'll be signed out, and your login link and password will stop working. Your friend tag and its games stay on ${ownerName}'s board, and only ${ownerName} can make you a new guest login.`,
+            countdownSeconds: 10,
+            deleteFunction: deleteGuestAccount,
+        });
+    };
+
+    return (
+        <Button variant="danger-secondary" onClick={openDialog}>
+            Delete Guest Account
         </Button>
     );
 };

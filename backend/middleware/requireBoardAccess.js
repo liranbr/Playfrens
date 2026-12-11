@@ -10,7 +10,6 @@ import { supabase } from "../supabaseClient.js";
  * @returns {BoardRole | null}
  */
 export function getBoardRole(account, board) {
-    console.log(account);
     if (board.owner_id === account.id) return "owner";
     if (!(board.members_id ?? []).includes(account.id)) return null;
     if (account.accountType === "guest") {
@@ -54,3 +53,4 @@ export async function requireBoardAccess(req, res, next) {
     req.boardRole = role;
     next();
 }
+

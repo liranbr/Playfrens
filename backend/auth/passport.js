@@ -331,13 +331,13 @@ export async function deleteUserAccountRow(user) {
 
 /**
  * Looks up an account by id across both tables, since a session id may belong to either.
- * Returns the row, guests come back shaped like a partial user.
+ * Returns the row with `accountType` ("user" or "guest") saying which table it came from.
  * @param {string} id
  * @returns {Promise<Record<string, any>>}
  */
 export async function findAccountById(id) {
     const { data: user, error } = await supabase.from("users").select("*").eq("id", id).single();
-    if (user) return user;
+    if (user) return { ...user, accountType: "user" };
     if (error && error.code !== "PGRST116") throw error;
 
     const { data: guest, error: guestError } = await supabase
@@ -346,7 +346,7 @@ export async function findAccountById(id) {
         .eq("id", id)
         .single();
     if (guestError) throw guestError;
-    return guest;
+    return { ...guest, accountType: "guest" };
 }
 
 /**

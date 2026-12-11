@@ -6,55 +6,36 @@ import { Response } from "../response.js";
  */
 
 /**
- * @todo @SamiSha99 Moved from {@link requireBoardAccess} for consistency,
- * I've added other Permission Layers
- * but we still have to decide how all of these work y
+ * Board Ranks for each account type, from low to high access.
  */
+const BOARD_RANK = {
+    guest: 1,
+    user: 2,
+    owner: 3,
+};
 
 /**
- * Level that checks if the account is "Owenr" of this board.
- * @param {ExpressRequest} req
- * @param {ExpressResponse} res
- * @param {ExpressNext} next
- * @returns {Promise<ExpressResponse | void>}
+ * Check if the requester has the minimum rank, set by {@link requireBoardAccess} as `req.boardRole`.
+ * @param { "owner" | "user" | "guest" } minRole
+ * @returns {(req: ExpressRequest, res: ExpressResponse, next: ExpressNext) => ExpressResponse | void}
  */
-function Owner(req, res, next) {
-    if (!req.isBoardOwner)
-        return Response.send(res, Response.HttpStatus.FORBIDDEN, {
-            error: "Only the board owner can do this.",
-        });
-    next();
+export function atLeast(minRole) {
+    return (req, res, next) => {
+        if ((BOARD_RANK[req.boardRole] ?? 0) < BOARD_RANK[minRole]) {
+            return Response.send(res, Response.HttpStatus.FORBIDDEN, {
+                error: "You don't have permission to do this on this board.",
+            });
+        }
+        next();
+    };
 }
 
 /**
- * Level that checks if the account is "User" or above of this board.
- * @param {ExpressRequest} req
- * @param {ExpressResponse} res
- * @param {ExpressNext} next
- * @returns {Promise<ExpressResponse | void>}
- */
-function User(_req, res, _next) {
-    return Response.send(res, Response.HttpStatus.NOT_IMPLEMENTED, {
-        error: "User check not implemented.",
-    });
-}
-
-/**
- * Layer level that checks if the account is "Guest" or above of this board.
- * @param {ExpressRequest} req
- * @param {ExpressResponse} res
- * @param {ExpressNext} next
- * @returns {Promise<ExpressResponse | void>}
- */
-function Guest(_req, res, _next) {
-    return Response.send(res, Response.HttpStatus.NOT_IMPLEMENTED, {
-        error: "Guest check not implemented.",
-    });
-}
-
-/**
- * Verify the permission level required for this request, for now, only Owner level.
+ * Verify the permission level required for this request, each level lets the ones above it through.
  * Don't use this middleware on routes anyone is allowed to use.
  */
-export const permissionLevel = { Owner, User, Guest };
-
+export const permissionLevel = {
+    Owner: atLeast("owner"),
+    User: atLeast("user"),
+    Guest: atLeast("guest"),
+};

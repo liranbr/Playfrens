@@ -234,7 +234,6 @@ function preserveLinkedAccountIds(storedFriends, incomingFriends) {
  */
 function applyGuestPartyChanges(storedGames, incomingGames, ownTagIds) {
     const incomingById = new Map(incomingGames);
-    console.log(incomingGames);
     return (storedGames ?? []).map(([id, game]) => {
         if (!game.parties) return [id, game];
         const incomingParties = incomingById.get(id)?.parties ?? [];
@@ -273,14 +272,14 @@ async function updateBoard(req, res) {
     }
     const invalid = validateBoardValue(path[0], value);
     if (invalid) return Response.send(res, BAD_REQUEST, { error: invalid });
-    if (OWNER_ONLY_BOARD_KEYS.includes(path[0]) && !req.isBoardOwner) {
+    if (OWNER_ONLY_BOARD_KEYS.includes(path[0]) && req.boardRole !== "owner") {
         return Response.send(res, FORBIDDEN, { error: "Only the board owner can change this." });
     }
     const incomingTagIds = path[0] === "allFriends" ? new Set(value.map(([id]) => id)) : null;
     const removedFriends = incomingTagIds
         ? (req.board.board.allFriends ?? []).filter(([id]) => !incomingTagIds.has(id))
         : [];
-    if (GUEST_NO_ADD_KEYS.includes(path[0]) && !req.isBoardOwner) {
+    if (GUEST_NO_ADD_KEYS.includes(path[0]) && req.boardRole !== "owner") {
         const collectionIds = (value) => {
             return new Set((Array.isArray(value) ? value : []).map((entry) => entry?.[0]));
         };
@@ -299,7 +298,6 @@ async function updateBoard(req, res) {
                     .map(([id]) => id),
             );
             value = applyGuestPartyChanges(req.board.board.allGames, value, ownTagIds);
-            console.log(value);
         } else {
             // Deleting a tag removes it from every game, and a linked one deletes its guest.
             if ([...existingIds].some((id) => !incomingIds.has(id))) {
@@ -774,7 +772,7 @@ async function signOutGuest(req, res) {
 async function removeGuest(req, res) {
     const { OK, BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { userId } = req.params;
-    if (!req.isBoardOwner && req.user.id !== userId) {
+    if (req.boardRole !== "owner" && req.user.id !== userId) {
         return Response.send(res, FORBIDDEN, { error: "Only the board owner can do this." });
     }
     const { data: guest, error: fetchError } = await supabase
@@ -812,7 +810,7 @@ async function setGuestPassword(req, res) {
     const { OK, BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     const { userId } = req.params;
     const { password } = req.body;
-    if (!req.isBoardOwner && req.user.id !== userId) {
+    if (req.boardRole !== "owner" && req.user.id !== userId) {
         return Response.send(res, FORBIDDEN, { error: "You can't change this guest's password." });
     }
     if (!password || typeof password !== "string" || password.length < GUEST_PASSWORD_MIN_LENGTH) {
@@ -1055,4 +1053,3 @@ router.delete(
 );
 
 export default router;
-

@@ -1,7 +1,23 @@
 import { Response } from "../response.js";
 import { supabase } from "../supabaseClient.js";
 
-/** @import { ExpressRequest, ExpressResponse, ExpressNext} from "#shared/types.js" */
+/** @import { ExpressRequest, ExpressResponse, ExpressNext, ExpressUser } from "#shared/types.js" */
+
+/**
+ * The account's role on this board, or `null` if it has no access. Guests only count on their home board.
+ * @param {ExpressUser} account
+ * @param {Record<string, any>} board
+ * @returns {"owner" | "user" | "guest" | null}
+ */
+export function getBoardRole(account, board) {
+    console.log(account);
+    if (board.owner_id === account.id) return "owner";
+    if (!(board.members_id ?? []).includes(account.id)) return null;
+    if (account.accountType === "guest") {
+        return account.home_board_id === board.id ? "guest" : null;
+    }
+    return "user";
+}
 
 /**
  * Make sure this person can do such request on the board or even access it to begin with.
@@ -30,13 +46,11 @@ export async function requireBoardAccess(req, res, next) {
         return Response.send(res, INTERNAL_SERVER_ERROR, { error: error.message });
     }
 
-    const isOwner = board.owner_id === req.user.id;
-    const hasAccess = isOwner || (board.members_id ?? []).includes(req.user.id);
-    if (!hasAccess)
+    const role = getBoardRole(req.user, board);
+    if (!role)
         return Response.send(res, FORBIDDEN, { error: "You do not have access to this board" });
 
     req.board = board;
-    req.isBoardOwner = isOwner;
+    req.boardRole = role;
     next();
 }
-

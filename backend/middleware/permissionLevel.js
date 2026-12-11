@@ -1,7 +1,7 @@
 import { Response } from "../response.js";
 
 /**
- * @import { ExpressRequest, ExpressResponse, ExpressNext} from "#shared/types.js"
+ * @import { ExpressRequest, ExpressResponse, ExpressNext, BoardRole} from "#shared/types.js"
  * @import { requireBoardAccess } from "./requireBoardAccess.js"
  */
 
@@ -16,7 +16,7 @@ const BOARD_RANK = {
 
 /**
  * Check if the requester has the minimum rank, set by {@link requireBoardAccess} as `req.boardRole`.
- * @param { "owner" | "user" | "guest" } minRole
+ * @param {BoardRole} minRole
  * @returns {(req: ExpressRequest, res: ExpressResponse, next: ExpressNext) => ExpressResponse | void}
  */
 export function atLeast(minRole) {

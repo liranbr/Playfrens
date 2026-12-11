@@ -1,13 +1,13 @@
 import { Response } from "../response.js";
 import { supabase } from "../supabaseClient.js";
 
-/** @import { ExpressRequest, ExpressResponse, ExpressNext, ExpressUser } from "#shared/types.js" */
+/** @import { ExpressRequest, ExpressResponse, ExpressNext, ExpressUser, BoardRole } from "#shared/types.js" */
 
 /**
  * The account's role on this board, or `null` if it has no access. Guests only count on their home board.
  * @param {ExpressUser} account
  * @param {Record<string, any>} board
- * @returns {"owner" | "user" | "guest" | null}
+ * @returns {BoardRole | null}
  */
 export function getBoardRole(account, board) {
     console.log(account);

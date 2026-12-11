@@ -22,6 +22,8 @@ import { loadFromStorage, saveToStorage } from "@/Utils";
 
 const LAST_BOARD_STORAGE_KEY = "last-active-board-id";
 
+/** @import { BoardRole } from "#shared/types.js" */
+
 /** Tracks which boards the user can access and which one is active. */
 export class BoardStore {
     /**
@@ -30,7 +32,7 @@ export class BoardStore {
      *     id: string,
      *     shortId: string,
      *     name: string,
-     *     role: "owner" | "guest",
+     *     role: BoardRole,
      *     isPublic: boolean,
      *     owner: { id: string, displayName: string, avatarURL: string | null },
      * }[]}
@@ -57,7 +59,7 @@ export class BoardStore {
      *     displayName: string,
      *     avatarURL: string | null,
      *     username: string | null,
-     *     role: "owner" | "guest",
+     *     role: BoardRole,
      * }[]>}
      */
     #usersCache = new Map();

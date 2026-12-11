@@ -13,7 +13,7 @@ import { ConsoleColors, logRoutes, resolveBaseURL, strToBool } from "./utils.js"
 import { configurePassport } from "./auth/passport.js";
 import { SupabaseSessionStore } from "./auth/SupabaseSessionStore.js";
 import { attachBoardSocketServer } from "./ws/boardSocket.js";
-import generalRoutes from "./routes/general.js";
+import generalRoutes, { requestsCount } from "./routes/general.js";
 import authRoutes from "./routes/auth.js";
 import steamRoutes from "./routes/steam.js";
 import steamgriddbRoutes from "./routes/steamgriddb.js";
@@ -57,6 +57,16 @@ app.use(compression());
 app.use(express.json({ limit: "5mb" }));
 app.use((req, _res, next) => {
     req.body = req.body ? sanitizeDeep(req.body) : {};
+    next();
+});
+
+// Track request totals/success/fail for /api/status
+app.use((_req, res, next) => {
+    res.on("finish", () => {
+        requestsCount.total += 1;
+        if (res.statusCode >= 400) requestsCount.fail += 1;
+        else requestsCount.success += 1;
+    });
     next();
 });
 
@@ -143,3 +153,4 @@ httpServer.listen(env.BACKEND_PORT, env.DOMAIN, () => {
             `  ${FgCyan}[Login]${Reset} ${url}${baseURL}/login${Reset}`,
     );
 });
+

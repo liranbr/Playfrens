@@ -5,6 +5,7 @@ import { Response } from "../response.js";
 
 const router = Router();
 const startTime = Date.now();
+export const requestsCount = { total: 0, success: 0, fail: 0 };
 
 /**
  * Sanity response from Playfrens.
@@ -45,6 +46,7 @@ async function status(_req, res) {
         start_time: startTimeFormatted,
         uptime_seconds: totalSeconds,
         uptime: formatted,
+        requests: requestsCount,
     });
 }
 
@@ -52,3 +54,4 @@ router.get("/", hello);
 router.get("/status", status);
 
 export default router;
+

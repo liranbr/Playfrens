@@ -43,30 +43,24 @@ app.set("trust proxy", 1);
 app.set("query parser", (str) => sanitizeDeep(Object.fromEntries(new URLSearchParams(str))));
 
 const DEBUG_ADHD_INFO_DUMPING = false;
-if (DEBUG_ADHD_INFO_DUMPING)
-    app.use((req, res, next) => {
-        res.on("finish", () => {
-            // don't say those, that's mean
+app.use((req, res, next) => {
+    res.on("finish", () => {
+        requestsCount.total += 1;
+        if (res.statusCode >= 400) requestsCount.fail += 1;
+        else requestsCount.success += 1;
+        if (DEBUG_ADHD_INFO_DUMPING) {
+            console.log("requests:", requestsCount);
             const { password, token, token_hash, access_token, ...body } = req.body ?? {};
             console.log(req.method, req.originalUrl, res.statusCode, { query: req.query, body });
-        });
-        next();
+        }
     });
+    next();
+});
 app.use(express.urlencoded({ extended: true }));
 app.use(compression());
 app.use(express.json({ limit: "5mb" }));
 app.use((req, _res, next) => {
     req.body = req.body ? sanitizeDeep(req.body) : {};
-    next();
-});
-
-// Track request totals/success/fail for /api/status
-app.use((_req, res, next) => {
-    res.on("finish", () => {
-        requestsCount.total += 1;
-        if (res.statusCode >= 400) requestsCount.fail += 1;
-        else requestsCount.success += 1;
-    });
     next();
 });
 
@@ -153,4 +147,3 @@ httpServer.listen(env.BACKEND_PORT, env.DOMAIN, () => {
             `  ${FgCyan}[Login]${Reset} ${url}${baseURL}/login${Reset}`,
     );
 });
-

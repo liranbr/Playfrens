@@ -1,6 +1,8 @@
 import { observer } from "mobx-react-lite";
 import * as Dialog from "@radix-ui/react-dialog";
 import { globalDialogStore } from "@/stores";
+import { IconButton } from "@/components/index.js";
+import { MdClose } from "react-icons/md";
 
 export const DialogRoot = observer(() => {
     const store = globalDialogStore;
@@ -46,15 +48,26 @@ export const DialogRoot = observer(() => {
 });
 
 // The base that dialog components use
-export const DialogBase = observer(({ children, open, onOpenChange, contentProps = undefined }) => {
-    return <Dialog.Root open={open} onOpenChange={onOpenChange}>
-        <Dialog.Content
-            {...contentProps}
-            className={`${contentProps?.className ? contentProps.className : "rx-dialog"} ${open ? "" : "dialog-hidden"}`}
-            onWheel={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-        >
-            {children}
-        </Dialog.Content>
-    </Dialog.Root>
-});
+export const DialogBase = observer(
+    ({ children, open, onOpenChange, xCloseButton = false, contentProps = undefined }) => {
+        return (
+            <Dialog.Root open={open} onOpenChange={onOpenChange}>
+                <Dialog.Content
+                    {...contentProps}
+                    className={`${contentProps?.className ? contentProps.className : "rx-dialog"} ${open ? "" : "dialog-hidden"}`}
+                    onWheel={(e) => e.stopPropagation()}
+                    onTouchMove={(e) => e.stopPropagation()}
+                >
+                    {xCloseButton && (
+                        <IconButton
+                            className="x-close-button"
+                            icon={<MdClose />}
+                            onClick={onOpenChange}
+                        />
+                    )}
+                    {children}
+                </Dialog.Content>
+            </Dialog.Root>
+        );
+    },
+);

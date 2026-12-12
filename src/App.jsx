@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useParams } from "react-router-dom";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import "./App.css";
 import { ToastContainer } from "react-toastify";
@@ -7,6 +7,7 @@ import { ToastContainer } from "react-toastify";
 const Home = lazy(() => import("@/pages/Home.jsx"));
 const Playfrens = lazy(() => import("@/pages/Playfrens.jsx"));
 const Login = lazy(() => import("@/pages/Login.jsx"));
+const EmailCallback = lazy(() => import("@/pages/EmailCallback.jsx"));
 const Contact = lazy(() => import("@/pages/Contact.jsx"));
 const Privacy = lazy(() => import("@/pages/Privacy.jsx"));
 const NotFound = lazy(() => import("@/pages/NotFound.jsx"));
@@ -60,6 +61,12 @@ function useScrollbarMeasure() {
     }, []);
 }
 
+// /app/<shortId> -> /board/<shortId>
+function AppToBoardRedirect() {
+    const { shortId } = useParams();
+    return <Navigate to={shortId ? `/board/${shortId}` : "/board"} replace />;
+}
+
 export default function App() {
     useScrollbarMeasure();
 
@@ -69,8 +76,11 @@ export default function App() {
                 <Suspense fallback={null}>
                     <Routes>
                         <Route index element={<Home />} />
-                        <Route path="/app" element={<Playfrens />} />
+                        <Route path="/app/:shortId?" element={<AppToBoardRedirect />} />
+                        <Route path="/board/:shortId?" element={<Playfrens />} />
+                        <Route path="/board/:shortId/:guestName" element={<Playfrens />} />
                         <Route path="/login" element={<Login />} />
+                        <Route path="/login/callback" element={<EmailCallback />} />
                         <Route path="/contact" element={<Contact />} />
                         <Route path="/privacy" element={<Privacy />} />
                         <Route path="*" element={<NotFound />} />

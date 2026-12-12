@@ -1,24 +1,36 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import { Dialogs, globalDialogStore, useDataStore, useSettingsStore } from "@/stores";
-import { Button, Spinner, SearchSelect, InfoIcon, LabelBadge } from "@/components";
+import {
+    Dialogs,
+    globalDialogStore,
+    globalHintStore,
+    useDataStore,
+    useSettingsStore,
+    useUserStore,
+} from "@/stores";
+import { Button, Spinner, SearchSelect, InfoIcon, LabelBadge, IconButton } from "@/components";
 import { DialogBase } from "./DialogRoot.jsx";
 import { createContext, useContext, useEffect, useState } from "react";
 import "./GamePageDialog.css";
 import "./EditGameDialog.css";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import * as Switch from "@radix-ui/react-switch";
-import { storeTypes } from "@/models";
+import { storeDisplayNames, storeTypes } from "@/models";
 import { getOfficialCoverImageURL, searchTitleOnStore, sgdbDatedTitle } from "@/APIUtils.js";
 import { GameCoverDisplay } from "@/components/GameCoverDisplay.jsx";
-import { HttpStatus } from "@/Utils";
+import { HttpStatus } from "#shared/http.js";
+import { STRING_LIMITS } from "#shared/boardLimits.js";
+import { BiLogoSteam } from "react-icons/bi";
+import { MdClose } from "react-icons/md";
+import { observer } from "mobx-react-lite";
 
 const GameEntryContext = createContext(null);
 
 export function EditGameDialog({ open, closeDialog, game = null }) {
     const dataStore = useDataStore();
-    const settingsStore = useSettingsStore();
+    const { userInfo } = useUserStore();
     const [title, setTitle] = useState(game?.title ?? "");
+    const [focusTitle, setFocusTitle] = useState(true);
     const [coverImageURL, setCoverImageURL] = useState(game?.coverImageURL ?? "");
     const [coverThumbURL, setCoverThumbURL] = useState(game?.coverThumbURL ?? "");
     const [coverIsOfficial, setCoverIsOfficial] = useState(game?.coverIsOfficial ?? false);
@@ -26,16 +38,17 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
     const [storeType, setStoreType] = useState(game?.storeType ?? "steam");
     const [storeID, setStoreID] = useState(game?.storeID ?? "");
     const [sgdbID, setSgdbID] = useState(game?.sgdbID ?? "");
+    const [isAdult, setIsAdult] = useState(game?.isAdult ?? false);
+    const [coverIsAdult, setCoverIsAdult] = useState(game?.coverIsAdult ?? false);
     const [sgdbTitle, setSgdbTitle] = useState("");
     const [advancedView, setAdvancedView] = useState(false);
 
-    const dialogTitle = game ? "Edit Game Details" : "Add Game";
-    const dialogDescription = game ? `Editing ${game.title}` : "Adding a new game";
-    const titlePlaceholder =
-        storeType === "custom" ? "Enter title" : `Search for a ${storeTypes[storeType]} game`;
+    const isEditing = game != null;
+    const dialogTitle = isEditing ? "Edit Game Details" : "Add Game";
+    const dialogDescription = isEditing ? `Editing ${game.title}` : "Adding a new game";
 
     const handleSave = async () => {
-        if (game) {
+        if (isEditing) {
             const editedSuccess = dataStore.editGame(
                 game,
                 title,
@@ -46,6 +59,8 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 storeType,
                 storeID,
                 sgdbID,
+                isAdult,
+                coverIsAdult,
             );
             if (editedSuccess) closeDialog();
         } else {
@@ -58,6 +73,8 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 storeType,
                 storeID,
                 sgdbID,
+                isAdult,
+                coverIsAdult,
             );
             if (newGame) {
                 globalDialogStore.insertPrevious(Dialogs.GamePage, { game: newGame });
@@ -73,37 +90,28 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
         }
     };
 
-    const handleGameSelected = (selectedOption) => {
-        setTitle(selectedOption.title);
-        setStoreType(selectedOption.storeType);
-        setStoreID(selectedOption.storeID);
-
-        if (selectedOption.storeType === "custom") {
-            setSgdbID(selectedOption.sgdbID);
-            setSgdbTitle(selectedOption.sgdbTitle);
-        }
-    };
-
     const handleGoToImport = () => {
         globalDialogStore.insertPrevious(Dialogs.SteamImport);
         closeDialog();
     };
-
-    const includeMatureInSearch = settingsStore.showMatureContent === "on";
-    const searchTitle = async (query, setResults) =>
-        setResults(await searchTitleOnStore(query, storeType, includeMatureInSearch));
 
     return (
         <GameEntryContext
             value={{
                 title,
                 setTitle,
+                focusTitle,
+                setFocusTitle,
                 coverImageURL,
                 setCoverImageURL,
                 coverThumbURL,
                 setCoverThumbURL,
                 coverIsOfficial,
                 setCoverIsOfficial,
+                isAdult,
+                setIsAdult,
+                coverIsAdult,
+                setCoverIsAdult,
                 sortingTitle,
                 setSortingTitle,
                 storeType,
@@ -114,90 +122,24 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
                 setSgdbID,
                 sgdbTitle,
                 setSgdbTitle,
+                userInfo,
+                isEditing,
                 advancedView,
+                saveOnEnter,
+                handleGoToImport,
             }}
         >
             <DialogBase
                 open={open}
                 onOpenChange={closeDialog}
-                contentProps={{ forceMount: !game, className: "rx-dialog edit-game-dialog" }}
+                contentProps={{ forceMount: !isEditing, className: "rx-dialog edit-game-dialog" }}
             >
                 <Dialog.Title>{dialogTitle}</Dialog.Title>
                 <VisuallyHidden>
                     <Dialog.Description>{dialogDescription}</Dialog.Description>
                 </VisuallyHidden>
-                <div className="edit-game-body">
-                    <div className="edit-game-fields">
-                        <fieldset>
-                            <div className="title-and-toggle">
-                                <label>Game Title</label>
-                                <ToggleGroup.Root
-                                    type="single"
-                                    className="rx-toggle-group"
-                                    value={storeType}
-                                    onValueChange={(value) => {
-                                        if (value) setStoreType(value); // to avoid empty values
-                                    }}
-                                >
-                                    {Object.entries(storeTypes)
-                                        .filter(([key]) => ["steam", "custom"].includes(key)) // other store types not supported yet
-                                        .map(([key, value]) => (
-                                            <ToggleGroup.Item key={key} value={key}>
-                                                {value}
-                                            </ToggleGroup.Item>
-                                        ))}
-                                </ToggleGroup.Root>
-                                <SearchSelect
-                                    delay={250}
-                                    key={"searchselect-" + storeType} // Remount when switching so we can clear setResults and query, relevant when adding new games.
-                                    value={title}
-                                    onValueChange={setTitle}
-                                    autoFocus
-                                    placeholder={titlePlaceholder}
-                                    onQuery={searchTitle}
-                                    onKeyDown={saveOnEnter}
-                                    onSelect={handleGameSelected}
-                                />
-                            </div>
-                            {!advancedView && (
-                                <div className="steam-import-informer">
-                                    <p>Would you like to import your Steam games library?</p>
-                                    <Button variant="secondary" onClick={handleGoToImport}>
-                                        Steam Import Page
-                                    </Button>
-                                </div>
-                            )}
 
-                            {(advancedView || sortingTitle) && (
-                                <>
-                                    <label>
-                                        Sorting Title
-                                        <LabelBadge />
-                                        <InfoIcon message="Helps sort franchises with irregular titles. e.g. 'Metroid Zero Mission = Metroid 1, Super Metroid = Metroid 3'" />
-                                    </label>
-
-                                    <input
-                                        value={sortingTitle}
-                                        onChange={(e) => setSortingTitle(e.target.value)}
-                                        onKeyDown={saveOnEnter}
-                                    />
-                                </>
-                            )}
-                            {advancedView && storeType !== "custom" && (
-                                <>
-                                    <label style={{ color: "#777" }}>
-                                        {storeTypes[storeType] + " Game ID"}
-                                    </label>
-                                    <input disabled value={storeID} />
-                                </>
-                            )}
-                        </fieldset>
-                    </div>
-
-                    <div className="separator-vertical" />
-
-                    <CoverSelector saveOnEnter={saveOnEnter} />
-                </div>
+                {advancedView ? <EditGameBodyAdvanced /> : <EditGameBodySimple />}
 
                 <div className="rx-dialog-footer">
                     <div className="footer-left">
@@ -217,20 +159,208 @@ export function EditGameDialog({ open, closeDialog, game = null }) {
     );
 }
 
-function CoverSelector({ saveOnEnter }) {
+function EditGameBodySimple() {
+    const { sortingTitle } = useContext(GameEntryContext);
+    return (
+        <div className="edit-game-body-simple">
+            <div className="edit-game-fields">
+                <fieldset>
+                    <SteamImportHint />
+
+                    <GameSearch />
+
+                    {sortingTitle && <SortingTitle />}
+                </fieldset>
+            </div>
+
+            <CoverSelector />
+        </div>
+    );
+}
+
+function EditGameBodyAdvanced() {
+    const { storeType, storeID, isAdult, setIsAdult } = useContext(GameEntryContext);
+
+    return (
+        <div className="edit-game-body-advanced">
+            <div className="edit-game-fields">
+                <fieldset>
+                    <GameSearch />
+
+                    <SortingTitle />
+
+                    <div className="div-vert">
+                        <label>
+                            Adult Game
+                            <InfoIcon message="Flag a game whose main theme focuses on sexual content." />
+                        </label>
+                        <Switch.Root
+                            className="rx-switch"
+                            id="adult-game-switch"
+                            checked={isAdult}
+                            onCheckedChange={setIsAdult}
+                        >
+                            <Switch.Thumb />
+                        </Switch.Root>
+                    </div>
+
+                    {storeType !== storeTypes.custom && (
+                        <div className="div-vert">
+                            <label style={{ color: "#777" }}>
+                                {storeDisplayNames[storeType] + " Game ID"}
+                            </label>
+                            <input value={storeID} />
+                        </div>
+                    )}
+
+                    <SteamImportHint />
+                </fieldset>
+            </div>
+
+            <div className="separator-vertical" />
+
+            <CoverSelector />
+        </div>
+    );
+}
+
+function GameSearch() {
+    const {
+        title,
+        setTitle,
+        focusTitle,
+        setFocusTitle,
+        storeType,
+        setStoreType,
+        setStoreID,
+        setSgdbID,
+        setSgdbTitle,
+        setIsAdult,
+        saveOnEnter,
+    } = useContext(GameEntryContext);
+
+    const settingsStore = useSettingsStore();
+    const includeMatureInSearch = settingsStore.board.toggleShowMatureContent.value;
+    const searchTitle = async (query, setResults) =>
+        setResults(await searchTitleOnStore(query, storeType, includeMatureInSearch));
+
+    const titlePlaceholder =
+        storeType === storeTypes.custom
+            ? "Enter title"
+            : `Search for a ${storeDisplayNames[storeType]} game`;
+
+    const handleGameSelected = (selectedOption) => {
+        setTitle(selectedOption.title);
+        setStoreType(selectedOption.storeType);
+        setStoreID(selectedOption.storeID);
+
+        if (selectedOption.storeType === storeTypes.steam) setIsAdult(selectedOption.isAdult);
+        if (selectedOption.storeType === storeTypes.custom) {
+            setSgdbID(selectedOption.sgdbID);
+            setSgdbTitle(selectedOption.sgdbTitle);
+        }
+    };
+
+    return (
+        <div className="title-and-toggle">
+            <label>Game Title</label>
+            <ToggleGroup.Root
+                type="single"
+                className="rx-toggle-group"
+                value={storeType}
+                onValueChange={(value) => {
+                    if (value) setStoreType(value); // to avoid empty values
+                    setFocusTitle(true);
+                }}
+            >
+                {Object.entries(storeDisplayNames)
+                    .filter(([key]) => [storeTypes.steam, storeTypes.custom].includes(key)) // other store types not supported yet
+                    .map(([key, value]) => (
+                        <ToggleGroup.Item key={key} value={key}>
+                            {value}
+                        </ToggleGroup.Item>
+                    ))}
+            </ToggleGroup.Root>
+            <SearchSelect
+                delay={250}
+                key={"searchselect-" + storeType} // Remount when switching so we can clear setResults and query, relevant when adding new games.
+                value={title}
+                onValueChange={setTitle}
+                autoFocus={focusTitle}
+                onFocus={() => setFocusTitle(false)}
+                placeholder={titlePlaceholder}
+                onQuery={searchTitle}
+                onKeyDown={saveOnEnter}
+                onSelect={handleGameSelected}
+                maxLength={STRING_LIMITS.GAME_NAME}
+            />
+        </div>
+    );
+}
+
+function SortingTitle() {
+    const { sortingTitle, setSortingTitle, saveOnEnter } = useContext(GameEntryContext);
+    return (
+        <div className="div-vert">
+            <label>
+                Sorting Title
+                <LabelBadge />
+                <InfoIcon message="Helps sort franchises with irregular titles. e.g. 'Metroid Zero Mission = Metroid 1, Super Metroid = Metroid 3'" />
+            </label>
+            <input
+                value={sortingTitle}
+                onChange={(e) => setSortingTitle(e.target.value)}
+                onKeyDown={saveOnEnter}
+            />
+        </div>
+    );
+}
+
+const SteamImportHint = observer(() => {
+    const { isEditing, userInfo, handleGoToImport, advancedView } = useContext(GameEntryContext);
+    const STEAM_HINT_KEY = "steam-game-import";
+    const hintDismissed = globalHintStore.isDismissed(STEAM_HINT_KEY);
+    // in Simple, it's a dismissable hint. in Advanced, it's always visible.
+    return (
+        (advancedView || !hintDismissed) &&
+        !userInfo.isGuest &&
+        !isEditing && (
+            <div className="steam-import-hint">
+                <BiLogoSteam className="steam-import-hint-icon" />
+                <p>Have Steam games? You can import them in one go here:</p>
+                <Button variant="secondary" onClick={handleGoToImport}>
+                    Steam Import
+                </Button>
+                {!advancedView && (
+                    <IconButton
+                        className="steam-import-hint-dismiss"
+                        icon={<MdClose />}
+                        aria-label="Dismiss"
+                        onClick={() =>
+                            globalHintStore.dismiss(STEAM_HINT_KEY, "Import Steam Games hint")
+                        }
+                    />
+                )}
+            </div>
+        )
+    );
+});
+
+function CoverSelector() {
     const {
         title,
         coverImageURL,
         setCoverImageURL,
-        // coverThumbURL,
         setCoverThumbURL,
         setCoverIsOfficial,
+        setCoverIsAdult,
         storeType,
         storeID,
         setSgdbID,
         sgdbTitle,
         setSgdbTitle,
         advancedView,
+        saveOnEnter,
     } = useContext(GameEntryContext);
     const [loadingCovers, setLoadingCovers] = useState(false);
     const [animatedOnly, setAnimatedOnly] = useState(false);
@@ -306,6 +436,7 @@ function CoverSelector({ saveOnEnter }) {
                                 setCoverThumbURL(e.target.value);
                                 setCoverImageURL(e.target.value);
                                 setCoverIsOfficial(false);
+                                setCoverIsAdult(false);
                             }}
                             onKeyDown={saveOnEnter}
                             placeholder="Choose a cover, or manually enter URL"
@@ -339,13 +470,22 @@ function CoversGallery({
         coverThumbURL,
         setCoverThumbURL,
         setCoverIsOfficial,
+        coverIsAdult,
+        setCoverIsAdult,
         storeType,
         storeID,
         sgdbID,
         sgdbTitle,
     } = useContext(GameEntryContext);
+    const { board, user } = useSettingsStore();
+    const blurNsfwCovers = user.hideExplicitContent.value;
     const currentCoverImage = () => {
-        return { url: coverImageURL, thumb: coverThumbURL, previousSelection: true };
+        return {
+            url: coverImageURL,
+            thumb: coverThumbURL,
+            nsfw: coverIsAdult,
+            previousSelection: true,
+        };
     };
     const [images, setImages] = useState(coverImageURL ? [currentCoverImage()] : []);
 
@@ -366,6 +506,7 @@ function CoversGallery({
 
         const params = new URLSearchParams({ sgdbID });
         if (animatedOnly) params.append("animatedOnly", "true");
+        if (board.toggleShowMatureContent.value) params.append("nsfw", "any");
 
         const sgdbReq = fetch(`/api/steamgriddb/getGrids?${params}`).then((res) => {
             if (!res.ok) {
@@ -391,6 +532,7 @@ function CoversGallery({
                         setCoverImageURL(officialCoverImage.url);
                         setCoverThumbURL(officialCoverImage.thumb);
                         setCoverIsOfficial(true);
+                        setCoverIsAdult(false);
                     } else if (coverImageURL === officialCoverImage.url) {
                         officialCoverImage.previousSelection = true;
                         setCoverIsOfficial(true);
@@ -430,10 +572,12 @@ function CoversGallery({
                     <div key={cover.url} className={classes.join(" ")}>
                         <GameCoverDisplay
                             src={cover.thumb}
+                            className={blurNsfwCovers && cover.nsfw ? "blur" : ""}
                             onClick={() => {
                                 setCoverThumbURL(cover.thumb);
                                 setCoverImageURL(cover.url);
                                 setCoverIsOfficial(cover.officialOf === sgdbID);
+                                setCoverIsAdult(cover.nsfw === true);
                             }}
                         />
                     </div>

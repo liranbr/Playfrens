@@ -50,6 +50,7 @@ app.use((req, res, next) => {
         else requestsCount.success += 1;
         if (DEBUG_ADHD_INFO_DUMPING) {
             console.log("requests:", requestsCount);
+            // eslint-disable-next-line no-unused-vars
             const { password, token, token_hash, access_token, ...body } = req.body ?? {};
             console.log(req.method, req.originalUrl, res.statusCode, { query: req.query, body });
         }

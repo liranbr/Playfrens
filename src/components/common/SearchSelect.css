@@ -1,6 +1,6 @@
 .list-item {
     width: 100%;
-    padding: 8px 12px;
+    padding: 0.5rem 0.75rem;
     cursor: pointer;
 
     &:hover,
@@ -9,3 +9,10 @@
         background: #695d5d3a;
     }
 }
+
+.list-item-icon-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+

@@ -58,6 +58,7 @@ function buildGuestInvite(board, guest, token, password) {
         `Here's ${guest.displayName}'s Guest login link for the Playfrens board ${board.name}`,
         token ? `${url}#${token}` : `${url}/${encodeURIComponent(guest.username)}`,
         ...(password ? ["", `Password: ${password}`] : []),
+        "_tip: Pin or Bookmark this message, or save the link as a browser bookmark._",
     ].join("\n");
 }
 

@@ -184,37 +184,45 @@ export const EditTagDialog = observer(function EditTagDialog({
                     autoFocus
                     maxLength={STRING_LIMITS.TAG_NAME}
                 />
-                {isFriend && (advancedView || editingTag?.steamID || editingTag?.iconURL) && (
+                {isFriend && (
                     <>
-                        <label>
-                            Icon URL
-                            <LabelBadge />
-                        </label>
-                        <div className="icon-url-row">
-                            <input
-                                id="tagIconURLInput"
-                                onKeyDown={saveOnEnter}
-                                defaultValue={editingTag?.iconURL}
-                                onChange={(e) => setIconURLPreview(e.target.value)}
-                                disabled={!canManage}
-                                autoFocus
-                            />
-                            <FriendAvatar
-                                iconURL={iconURLPreview}
-                                className="icon-url-preview"
-                                ignoreDisplaySetting
-                            />
-                        </div>
-                        <label>
-                            Steam ID
-                            <LabelBadge />
-                        </label>
-                        <input
-                            id="tagSteamIDInput"
-                            onKeyDown={saveOnEnter}
-                            defaultValue={editingTag?.steamID}
-                            disabled={!canManage}
-                        />
+                        {(advancedView || editingTag?.iconURL) && (
+                            <>
+                                <label>
+                                    Icon URL
+                                    <LabelBadge />
+                                </label>
+                                <div className="icon-url-row">
+                                    <input
+                                        id="tagIconURLInput"
+                                        onKeyDown={saveOnEnter}
+                                        defaultValue={editingTag?.iconURL}
+                                        onChange={(e) => setIconURLPreview(e.target.value)}
+                                        disabled={!canManage}
+                                        autoFocus
+                                    />
+                                    <FriendAvatar
+                                        iconURL={iconURLPreview}
+                                        className="icon-url-preview"
+                                        ignoreDisplaySetting
+                                    />
+                                </div>
+                            </>
+                        )}
+                        {(advancedView || editingTag?.steamID) && (
+                            <>
+                                <label>
+                                    Steam ID
+                                    <LabelBadge />
+                                </label>
+                                <input
+                                    id="tagSteamIDInput"
+                                    onKeyDown={saveOnEnter}
+                                    defaultValue={editingTag?.steamID}
+                                    disabled={!canManage}
+                                />
+                            </>
+                        )}
                         {hintDismissed && !userInfo.isGuest && (
                             <>
                                 <label>Import Steam Friends List</label>
@@ -230,7 +238,7 @@ export const EditTagDialog = observer(function EditTagDialog({
             </fieldset>
 
             <div className="rx-dialog-footer">
-                {isFriend && !editingTag?.steamID && !editingTag?.iconURL && (
+                {isFriend && !(editingTag?.steamID && editingTag?.iconURL) && (
                     <div className="footer-left">
                         <Button variant="ghost" onClick={() => setAdvancedView(!advancedView)}>
                             {advancedView ? "Simple" : "Advanced"}

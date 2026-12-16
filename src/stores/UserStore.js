@@ -197,7 +197,7 @@ export class UserStore {
         }
     }
 
-    // Returns { ok, guest: { id, displayName } } without signing in.
+    // Returns { ok, board: { name }, guest: { id, displayName, avatarURL } } without signing in.
     async getGuestLinkInfo(board, token) {
         try {
             const res = await fetch("/auth/guest/link/info", {
@@ -208,7 +208,7 @@ export class UserStore {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) return { ok: false, error: data?.error || "Something went wrong." };
-            return { ok: true, guest: data.guest };
+            return { ok: true, board: data.board, guest: data.guest };
         } catch {
             return { ok: false, error: "Could not reach the server." };
         }

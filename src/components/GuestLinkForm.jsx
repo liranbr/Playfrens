@@ -29,8 +29,8 @@ const AccountLabel = ({ name, iconURL, isGuest }) => (
 export const GuestLinkForm = observer(({ targetBoard, token, onExit }) => {
     const userStore = useUserStore();
     const { userInfo } = userStore;
-    const board = useBoardStore();
     const [guest, setGuest] = useState(null);
+    const [boardName, setBoardName] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -41,6 +41,7 @@ export const GuestLinkForm = observer(({ targetBoard, token, onExit }) => {
             // Broken link, or already signed in as this guest.
             if (!result.ok || result.guest.id === userStore.userInfo?.id) return onExit();
             setGuest(result.guest);
+            setBoardName(result.board.name);
         });
         return () => {
             cancelled = true;
@@ -81,7 +82,7 @@ export const GuestLinkForm = observer(({ targetBoard, token, onExit }) => {
         <CardPage.AuthPage>
             <div className="invitation-form">
                 <span className="invitation-subtitle">You&apos;ve been invited to the board</span>
-                <h2>{board.activeBoard.name}</h2>
+                <h2>{boardName ?? "undefined"}</h2>
                 <span className="invitation-subtitle">as {guestLabel}</span>
             </div>
             <div className="email-auth-form guest-link-form">

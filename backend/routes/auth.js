@@ -17,7 +17,7 @@ import { getAvatar } from "../services/avatarProxy.js";
 import { supabase, supabaseAuthFor } from "../supabaseClient.js";
 import { resolveBaseURL } from "../utils.js";
 
-/** @import { AuthenticationProvider, ExpressRequest, ExpressResponse, ExpressNext, ExpressUser, SupabaseUser, Guest } from "#shared/types.js" */
+/** @import { AuthenticationProvider, ExpressRequest, ExpressResponse, ExpressNext, ExpressUser, SupabaseUser, Board, Guest } from "#shared/types.js" */
 
 const router = Router();
 const LOGIN_FAILED_ROUTE = "/login?failed=true";
@@ -548,17 +548,14 @@ function extractBoardShortId(input) {
 }
 
 /**
- * Finds a board's id by its short id.
- * @param {string} shortId
- * @returns {Promise<string | null>}
+ * Finds a board by its short id.
+ * @param {string | null} shortId
+ * @returns {Promise<Board | null>} The board or null if not found
  */
-async function findBoardIdByShortId(shortId) {
-    const { data } = await supabase
-        .from("boards")
-        .select("id")
-        .eq("short_id", shortId)
-        .maybeSingle();
-    return data?.id ?? null;
+async function findBoardByShortId(shortId) {
+    if (!shortId) return null;
+    const { data } = await supabase.from("boards").select().eq("short_id", shortId).maybeSingle();
+    return data ?? null;
 }
 
 /**
@@ -577,17 +574,17 @@ async function guestLogin(req, res) {
         });
     }
 
-    const boardId = await findBoardIdByShortId(boardShortId);
+    const homeBoard = await findBoardByShortId(boardShortId);
 
     const invalidCredentials = () =>
         Response.send(res, UNAUTHORIZED, { error: "Invalid username, password, or board link." });
-    if (!boardId) return invalidCredentials();
+    if (!homeBoard) return invalidCredentials();
 
     const { data: guest, error: lookupError } = await supabase
         .from("guests")
         .select("*")
         .eq("member_username", username)
-        .eq("home_board_id", boardId)
+        .eq("home_board_id", homeBoard.id)
         .maybeSingle();
     if (lookupError || !guest) return invalidCredentials();
 
@@ -616,17 +613,11 @@ const INVALID_GUEST_LINK =
 
 /**
  * The guest a login link belongs to, or null. Only works on the guest's own board.
- * @param {string} board - Board short id or link
+ * @param {Board} boardData - The board the link is for
  * @param {string} token - Login link token
  * @returns {Promise<Guest | null>}
  */
-async function findLinkGuest(board, token) {
-    const boardShortId = extractBoardShortId(board);
-    if (!boardShortId) return null;
-
-    const boardId = await findBoardIdByShortId(boardShortId);
-    if (!boardId) return null;
-
+async function findLinkGuest(boardData, token) {
     const guestId = await findGuestIdByLoginToken(token);
     if (!guestId) return null;
 
@@ -634,13 +625,13 @@ async function findLinkGuest(board, token) {
         .from("guests")
         .select("id, display_name, avatar_url")
         .eq("id", guestId)
-        .eq("home_board_id", boardId)
+        .eq("home_board_id", boardData.id)
         .maybeSingle();
     return guest;
 }
 
 /**
- * Who a login link belongs to, shown before signing in.
+ * Who a login link belongs to and which board it's for, shown before signing in.
  * @param {ExpressRequest} req
  * @param {ExpressResponse} res
  * @returns {Promise<ExpressResponse | void>}
@@ -648,9 +639,15 @@ async function findLinkGuest(board, token) {
 async function guestLinkInfo(req, res) {
     const { OK, UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     try {
-        const guest = await findLinkGuest(req.body.board, req.body.token);
+        const boardData = await findBoardByShortId(extractBoardShortId(req.body.board));
+        const guest = boardData && (await findLinkGuest(boardData, req.body.token));
         if (!guest) return Response.send(res, UNAUTHORIZED, { error: INVALID_GUEST_LINK });
+        console.log({
+            board: { name: boardData.name },
+            guest: { id: guest.id, displayName: guest.display_name, avatarURL: guest.avatar_url },
+        });
         Response.send(res, OK, {
+            board: { name: boardData.name },
             guest: { id: guest.id, displayName: guest.display_name, avatarURL: guest.avatar_url },
         });
     } catch (err) {
@@ -667,7 +664,8 @@ async function guestLinkInfo(req, res) {
 async function guestLinkLogin(req, res) {
     const { UNAUTHORIZED, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
     try {
-        const guest = await findLinkGuest(req.body.board, req.body.token);
+        const boardData = await findBoardByShortId(extractBoardShortId(req.body.board));
+        const guest = boardData && (await findLinkGuest(boardData, req.body.token));
         if (!guest) return Response.send(res, UNAUTHORIZED, { error: INVALID_GUEST_LINK });
         await establishGuestSession(req, res, guest);
     } catch (err) {
@@ -748,4 +746,3 @@ router.get("/google/callback", oauthCallbackLimiter, authCallback("google"));
 router.get("/discord/callback", oauthCallbackLimiter, authCallback("discord"));
 
 export default router;
-

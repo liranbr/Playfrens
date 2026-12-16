@@ -24,6 +24,13 @@
  */
 
 /**
+ * @typedef {Object} Board
+ * @property {string} id
+ * @property {string} short_id
+ * @property {string} name
+ */
+
+/**
  * @typedef {Object} Guest
  * @property {string} id
  * @property {string} display_name

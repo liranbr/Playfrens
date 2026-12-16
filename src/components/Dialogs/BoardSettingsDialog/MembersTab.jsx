@@ -339,7 +339,7 @@ export const MembersTab = observer(() => {
                                     variant="secondary"
                                     onClick={() => copyToClipboard(latestInvite.text, "Copied!")}
                                 >
-                                    <MdContentCopy /> Copy all
+                                    <MdContentCopy /> Copy
                                 </Button>
                             </div>
                         </div>

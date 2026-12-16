@@ -33,6 +33,10 @@ export const GuestAuthForm = observer(({ targetBoard, defaultUsername, onBack })
         >
             <form className="email-auth-form" onSubmit={handleGuestSubmit}>
                 <fieldset>
+                    <label>
+                        Did you not set a password? then use the unique link you were given,
+                        instead.
+                    </label>
                     {/* Ask only if not known from the link that pasted, else input it manually */}
                     {!targetBoard && (
                         <>

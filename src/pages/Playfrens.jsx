@@ -101,7 +101,7 @@ const ReadOnlyBadge = observer(() => {
     const { activeBoard } = useBoardStore();
     return (
         <SimpleTooltip
-            message={`You're viewing ${activeBoard?.owner?.displayName}'s board. Only its members can make changes.`}
+            message={`You're viewing ${activeBoard?.owner?.displayName}'s board. Only its members can make changes. Were you a guest? Use the unique link that was shared with you.`}
         >
             <div className="read-only-badge">
                 <MdOutlineVisibility />
@@ -207,7 +207,7 @@ const Playfrens = observer(() => {
     const navigate = useNavigate();
     const activeShortId = boardStore.activeBoard?.shortId;
 
-    // Shows shortId in link, /board -> /board/<shortId> 
+    // Shows shortId in link, /board -> /board/<shortId>
     useEffect(() => {
         if (!shortId && activeShortId) navigate(`/board/${activeShortId}`, { replace: true });
     }, [shortId, activeShortId, navigate]);

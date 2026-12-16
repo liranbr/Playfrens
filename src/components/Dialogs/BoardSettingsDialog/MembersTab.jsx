@@ -55,7 +55,7 @@ async function handleCopyLink(guest, boardId, activeBoard) {
 function buildGuestInvite(board, guest, token, password) {
     const url = `${window.location.origin}/board/${board.shortId}`;
     return [
-        `This is your guest login link for the Playfrens board ${board.name}, as ${guest.displayName}`,
+        `Here's ${guest.displayName}'s Guest login link for the Playfrens board ${board.name}`,
         token ? `${url}#${token}` : `${url}/${encodeURIComponent(guest.username)}`,
         ...(password ? ["", `Password: ${password}`] : []),
     ].join("\n");
@@ -221,8 +221,8 @@ export const MembersTab = observer(() => {
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                        <GuestMenuButton user={user} />
-                                                    )}
+                                                    <GuestMenuButton user={user} />
+                                                )}
                                             </>
                                         )}
                                     </div>
@@ -294,11 +294,9 @@ export const MembersTab = observer(() => {
                                         <LabelBadge />
                                     </label>
                                     <input
-                                        type="password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         onKeyDown={saveOnEnter}
-                                        autoComplete="new-password"
                                     />
                                 </fieldset>
                                 <div className="new-guest-actions">
@@ -525,4 +523,3 @@ const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onSetPassword, onRemo
         </Dropdown>
     );
 };
-

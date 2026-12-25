@@ -74,7 +74,6 @@ export const MembersTab = observer(() => {
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [tagQuery, setTagQuery] = useState("");
     const [pickedTagId, setPickedTagId] = useState(null);
-    const [newPassword, setNewPassword] = useState("");
     const [latestInvite, setLatestInvite] = useState(null); // { username, displayName, password, text }
     const [editingPasswordFor, setEditingPasswordFor] = useState(null); // guest id
     const pickedTag = pickedTagId ? dataStore.allTags[tagTypes.friend].get(pickedTagId) : null;
@@ -105,23 +104,17 @@ export const MembersTab = observer(() => {
         setShowCreateForm(false);
         setTagQuery("");
         setPickedTagId(null);
-        setNewPassword("");
     }
 
     async function handleCreate() {
         const tagName = tagQuery.trim();
         if (creating || (!pickedTagId && !tagName)) return;
-        const passwordTooShort = newPassword && newPassword.length < GUEST_PASSWORD_MIN_LENGTH;
-        if (passwordTooShort) {
-            toastError(`Password must be at least ${GUEST_PASSWORD_MIN_LENGTH} characters.`);
-            return;
-        }
         setCreating(true);
         try {
             const result = await createBoardGuest(
                 boardId,
                 pickedTagId ? { tagId: pickedTagId } : { tagName },
-                newPassword || undefined,
+                "",
             );
             const { username, displayName } = result.guest;
             setLatestInvite({
@@ -222,8 +215,8 @@ export const MembersTab = observer(() => {
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                    <GuestMenuButton user={user} />
-                                                )}
+                                                        <GuestMenuButton user={user} />
+                                                    )}
                                             </>
                                         )}
                                     </div>
@@ -290,15 +283,6 @@ export const MembersTab = observer(() => {
                                             ignoreDisplaySetting
                                         />
                                     </div>
-                                    <label>
-                                        Password
-                                        <LabelBadge />
-                                    </label>
-                                    <input
-                                        value={newPassword}
-                                        onChange={(e) => setNewPassword(e.target.value)}
-                                        onKeyDown={saveOnEnter}
-                                    />
                                 </fieldset>
                                 <div className="new-guest-actions">
                                     <Button

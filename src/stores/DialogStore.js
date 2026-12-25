@@ -15,7 +15,13 @@ import { parseDuration } from "@/Utils";
 import { Item, List } from "linked-list";
 import { action, makeAutoObservable } from "mobx";
 import { ShareBoardViewingLinkDialog } from "@/components/Dialogs/ShareBoardViewingLinkDialog.jsx";
+import { CopyNewGuestPasswordDialog } from "@/components/Dialogs/CopyNewGuestPassword";
 
+/**
+ * @todo
+ * @SamiSha99 says: Dialogs refactor for generic and warning dialogs,
+ * something that allows a lot of funtionalities to be reused across multiple.
+ */
 export const Dialogs = {
     CreateBoard: CreateBoardDialog,
     UserSettings: UserSettingsDialog,

@@ -20,7 +20,6 @@ import {
     Dropdown,
     FriendAvatar,
     IconButton,
-    LabelBadge,
     SearchSelect,
     SimpleTooltip,
 } from "@/components";
@@ -215,8 +214,8 @@ export const MembersTab = observer(() => {
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                        <GuestMenuButton user={user} />
-                                                    )}
+                                                    <GuestMenuButton user={user} />
+                                                )}
                                             </>
                                         )}
                                     </div>
@@ -508,3 +507,4 @@ const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onSetPassword, onRemo
         </Dropdown>
     );
 };
+

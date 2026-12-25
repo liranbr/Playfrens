@@ -351,6 +351,10 @@ const GuestPasswordField = ({ boardId, guest, onDone }) => {
             await setBoardGuestPassword(boardId, guest.id, password);
             toastSuccess(`Changed ${guest.displayName}'s password`);
             onDone();
+            globalDialogStore.open(Dialogs.CopyNewGuestPassword, {
+                countdownSeconds: 5,
+                newPassword: password,
+            });
         } catch (err) {
             toastError(err.message);
             setSaving(false);

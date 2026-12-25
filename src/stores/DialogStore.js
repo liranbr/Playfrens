@@ -17,20 +17,22 @@ import { action, makeAutoObservable } from "mobx";
 import { ShareBoardViewingLinkDialog } from "@/components/Dialogs/ShareBoardViewingLinkDialog.jsx";
 
 export const Dialogs = {
-    ChoosePartyToAddTag: ChoosePartyToAddTagDialog,
+    CreateBoard: CreateBoardDialog,
     UserSettings: UserSettingsDialog,
     BoardSettings: BoardSettingsDialog,
-    CreateBoard: CreateBoardDialog,
+    GamePage: GamePageDialog,
+    EditTag: EditTagDialog,
+    EditGame: EditGameDialog,
+    ChoosePartyToAddTag: ChoosePartyToAddTagDialog,
     GenericWarning: GenericWarningDialog,
     DeleteWarning: DeleteWarningDialog,
     SteamImport: SteamImportDialog,
     SteamImportConfirm: SteamConfirmImportDialog,
-    EditGame: EditGameDialog,
-    GamePage: GamePageDialog,
-    EditTag: EditTagDialog,
-    About: AboutDialog,
     SyncError: SyncErrorDialog,
     ShareBoardViewingLink: ShareBoardViewingLinkDialog,
+    CopyNewGuestPassword: CopyNewGuestPasswordDialog,
+    // Unused!
+    About: AboutDialog,
 };
 
 class DialogList extends List {

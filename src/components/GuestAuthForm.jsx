@@ -5,7 +5,26 @@ import { useUserStore } from "@/stores";
 import { Button, CardPage } from "@/components";
 import { toastError } from "@/Utils";
 
-export const GuestAuthForm = observer(({ targetBoard, defaultUsername, onBack }) => {
+export const GuestAuthForm = observer(({ onBack }) => {
+    return (
+        <CardPage.AuthPage
+            title={"Signing into a board"}
+            subtitle="using a guest login shared with you"
+        >
+            <div>
+                To sign in as a guest to board, you use a login link which an Owner of the board shares with you.
+                <br /><br />
+                Insert concise explanation here.
+            </div>
+            <button type="button" className="link-like back-button" onClick={onBack}>
+                <BiArrowBack />
+                Back
+            </button>
+        </CardPage.AuthPage>
+    );
+})
+
+export const GuestAuthFormOld = observer(({ targetBoard, defaultUsername, onBack }) => {
     const userStore = useUserStore();
 
     const [guestUsername, setGuestUsername] = useState(defaultUsername ?? "");

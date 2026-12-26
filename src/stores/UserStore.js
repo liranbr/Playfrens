@@ -181,19 +181,20 @@ export class UserStore {
 
     async loginAsGuest(username, password, board) {
         try {
-            const res = await fetch("/auth/guest/login", {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, password, board }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) return { ok: false, error: data?.error || "Something went wrong." };
-            await this.getUser();
-            await this.populateStores();
-            return { ok: true, ...data };
-        } catch {
-            return { ok: false, error: "Could not reach the server." };
+            throw "Deprecated - Guest can only login using a guest link.";
+            // const res = await fetch("/auth/guest/login", {
+            //     method: "POST",
+            //     credentials: "include",
+            //     headers: { "Content-Type": "application/json" },
+            //     body: JSON.stringify({ username, password, board }),
+            // });
+            // const data = await res.json().catch(() => ({}));
+            // if (!res.ok) return { ok: false, error: data?.error || "Something went wrong." };
+            // await this.getUser();
+            // await this.populateStores();
+            // return { ok: true, ...data };
+        } catch (error) {
+            return { ok: false, error: `Could not reach the server. ${error}` };
         }
     }
 

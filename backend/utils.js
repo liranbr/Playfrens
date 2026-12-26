@@ -96,12 +96,10 @@ export function logRoutes(prefix, router, label) {
     for (const layer of router.stack) {
         if (!layer.route) continue;
         const routePath = layer.route.path === "/" ? "" : layer.route.path;
-        for (const routeLayer of layer.route.stack) {
-            const name = routeLayer.handle.name?.replace(/^bound\s*/, "") || "anonymous";
-            console.log(
-                `  ${FgCyan}[${name}]${Reset} ${FgGreen}${routeLayer.method.toUpperCase()} ${FgRGB(255, 165, 0)}${resolveBaseURL()}${prefix}${routePath}${Reset}`,
-            );
-        }
+        const { handle, method } = layer.route.stack.at(-1);
+        const name = handle.name?.replace(/^bound\s*/, "") || "anonymous";
+        console.log(
+            `  ${FgCyan}[${name}]${Reset} ${FgGreen}${method.toUpperCase()} ${FgRGB(255, 165, 0)}${resolveBaseURL()}${prefix}${routePath}${Reset}`,
+        );
     }
 }
-

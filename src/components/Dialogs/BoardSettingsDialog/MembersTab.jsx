@@ -486,7 +486,7 @@ const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onSetPassword, onRemo
                         data-danger
                         onSelect={async () => {
                             confirmThen(
-                                `This action will clear ${name} guests's password requirement when signing in with a login link. Continue?`,
+                                `Are you sure you want to remove ${name}'s password? They can then access the board through just their unique link, without a password`,
                                 async () => {
                                     try {
 

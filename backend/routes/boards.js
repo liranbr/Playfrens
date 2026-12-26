@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
+import crypto from "node:crypto";
 import {
     GUEST_PASSWORD_MIN_LENGTH,
     MAX_BOARD_HISTORY_ENTRIES,
@@ -30,6 +31,7 @@ import validator from "validator";
 import { permissionLevel } from "../middleware/permissionLevel.js";
 
 /** @import { ExpressRequest, ExpressResponse, FriendTag } from "#shared/types.js" */
+/** @import { SupabaseClient } from "@supabase/supabase-js" */
 
 /**
  * Lists boards the caller can access, their own plus any they've joined.
@@ -523,12 +525,11 @@ async function listBoardUsers(req, res) {
     const { data: guestRows, error: guestsError } = memberIds.length
         ? await supabase
               .from("guests")
-              .select("id, display_name, avatar_url, member_username")
+              .select("id, display_name, avatar_url, member_username, password_required")
               .in("id", memberIds)
         : { data: [], error: null };
     if (guestsError)
         return Response.send(res, INTERNAL_SERVER_ERROR, { error: guestsError.message });
-
     const users = [
         {
             id: owner.id,
@@ -542,6 +543,7 @@ async function listBoardUsers(req, res) {
             displayName: g.display_name,
             avatarURL: g.avatar_url,
             username: g.member_username,
+            password_required: g.password_required,
             role: "guest",
         })),
     ];
@@ -829,7 +831,58 @@ async function setGuestPassword(req, res) {
 
     const { error } = await supabase.auth.admin.updateUserById(guest.auth_user_id, { password });
     if (error) return Response.send(res, INTERNAL_SERVER_ERROR, { error: error.message });
+
+    const { error: updateError } = await setGuestPasswordRequired(userId, true);
+    if (updateError)
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: updateError.message });
+
     return Response.send(res, OK, { message: "Password updated" });
+}
+
+async function clearGuestPassword(req, res) {
+    const { OK, BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR } = Response.HttpStatus;
+    const { userId } = req.params;
+
+    if (req.boardRole !== "owner" && req.user.id !== userId) {
+        return Response.send(res, FORBIDDEN, {
+            error: "You can't change this guest's password.",
+        });
+    }
+
+    let query = supabase.from("guests").select("auth_user_id").eq("id", userId);
+    if (req.user.id !== userId) query = query.eq("home_board_id", req.board.id);
+
+    const { data: guest, error: fetchError } = await query.maybeSingle();
+    if (fetchError || !guest) {
+        return Response.send(res, BAD_REQUEST, { error: "That guest doesn't exist." });
+    }
+
+    const randomPassword = crypto.randomBytes(32).toString("hex");
+    console.log(randomPassword);
+    const { error: authError } = await supabase.auth.admin.updateUserById(guest.auth_user_id, {
+        password: randomPassword,
+    });
+
+    if (authError) {
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: authError.message });
+    }
+
+    const { error: updateError } = await setGuestPasswordRequired(userId, false);
+
+    if (updateError)
+        return Response.send(res, INTERNAL_SERVER_ERROR, { error: updateError.message });
+
+    return Response.send(res, OK, { message: "Password requirement cleared." });
+}
+
+/**
+ * Changes the password requirement based on the Guest's {@link userId}.
+ * @param {string} userId The guest's ID.
+ * @param {boolean} password_required Set if password is required or not.
+ * @returns {any} Supabase response @todo Figure out the exact return type for this.
+ */
+async function setGuestPasswordRequired(userId, password_required) {
+    return await supabase.from("guests").update({ password_required }).eq("id", userId);
 }
 
 /**
@@ -1021,6 +1074,12 @@ router.get("/:boardId/users", requireBoardAccess, listBoardUsers);
 router.post("/:boardId/guests", requireBoardAccess, permissionLevel.Owner, createGuest);
 router.delete("/:boardId/guests/:userId", requireBoardAccess, removeGuest);
 router.post("/:boardId/guests/:userId/password", requireBoardAccess, setGuestPassword);
+router.delete(
+    "/:boardId/guests/:userId/password/clear",
+    requireBoardAccess,
+    permissionLevel.Owner,
+    clearGuestPassword,
+);
 router.post(
     "/:boardId/guests/:userId/login-link",
     requireBoardAccess,

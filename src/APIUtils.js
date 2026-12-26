@@ -275,7 +275,7 @@ export async function deleteBoard(boardId) {
     if (!response.ok) throw new Error(`Failed to delete board (status ${response.status})`);
 }
 
-/** Everyone on the board, owner first: [{ id, displayName, avatarURL, username, role }] */
+/** Everyone on the board, owner first: [{ id, displayName, avatarURL, username, role, password_required }] */
 export async function listBoardUsers(boardId) {
     const response = await fetch(`/api/boards/${boardId}/users`, { credentials: "include" });
     if (!response.ok) throw new Error(`Failed to load users (status ${response.status})`);
@@ -321,6 +321,17 @@ export async function setBoardGuestPassword(boardId, userId, password) {
     if (!response.ok) {
         const json = await response.json().catch(() => ({}));
         throw new Error(json.error || `Failed to change password (status ${response.status})`);
+    }
+}
+
+export async function clearBoardGuestPassword(boardId, userId) {
+    const response = await fetch(`/api/boards/${boardId}/guests/${userId}/password/clear`, {
+        method: "DELETE",
+        credentials: "include",
+    });
+    if (!response.ok) {
+        const json = await response.json().catch(() => ({}));
+        throw new Error(json.error || `Failed to clear password (status ${response.status})`);
     }
 }
 

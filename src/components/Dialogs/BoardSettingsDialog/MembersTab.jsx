@@ -26,6 +26,7 @@ import {
 import { tagTypes } from "@/models";
 import { Dialogs, globalBoardStore, globalDialogStore, useDataStore, userStore } from "@/stores";
 import {
+    clearBoardGuestPassword,
     createBoardGuest,
     getBoardGuestLoginLink,
     listBoardUsers,
@@ -199,7 +200,7 @@ export const MembersTab = observer(() => {
                                         {user.displayName}
                                         {user.id === userStore.userInfo?.id && " (You)"}
                                     </span>
-                                    <small>{user.role === "owner" ? "Owner" : "Guest"}</small>
+                                    <small>{`${user.role === "owner" ? "Owner" : "Guest"}${user.role === "guest" && user.password_required ? " with password." : ""}`}</small>
                                 </div>
                                 {user.role === "guest" && (
                                     <div className="guest-row-actions">
@@ -207,15 +208,19 @@ export const MembersTab = observer(() => {
                                             <GuestPasswordField
                                                 boardId={boardId}
                                                 guest={user}
-                                                onDone={() => setEditingPasswordFor(null)}
+                                                onDone={async () => {
+                                                    setEditingPasswordFor(null);
+                                                    await refresh();
+                                                }
+                                                }
                                             />
                                         ) : (
                                             <>
                                                 {isOwner && <CopyLinkButton user={user} />}
                                                 {(isOwner ||
                                                     user.id === userStore.userInfo?.id) && (
-                                                    <GuestMenuButton user={user} />
-                                                )}
+                                                        <GuestMenuButton user={user} />
+                                                    )}
                                             </>
                                         )}
                                     </div>
@@ -473,10 +478,28 @@ const GuestMenu = ({ boardId, activeBoard, guest, isOwner, onSetPassword, onRemo
                 </>
             )}
             <Dropdown.Item onSelect={onSetPassword}>
-                <MdPassword /> Set password
+                <MdPassword /> {guest.password_required ? "Change" : "Create"} password
             </Dropdown.Item>
             {isOwner && (
                 <>
+                    <Dropdown.Item
+                        data-danger
+                        onSelect={async () => {
+                            confirmThen(
+                                `This action will clear ${name} guests's password requirement when signinig in with a login link. Continue?`,
+                                async () => {
+                                    try {
+
+                                        await clearBoardGuestPassword(boardId, guest.id);
+                                        onRemoved();
+                                    }
+                                    catch (error) { console.log(error) }
+                                },
+                                `Cleared ${name} password.`,
+                            )
+                        }}>
+                        <MdPassword /> Clear password
+                    </Dropdown.Item>
                     {/** @SamiSha99 Set password does the same thing, perhaps we can utilize it somehwere else? */}
                     {/*                     
                     <Dropdown.Item

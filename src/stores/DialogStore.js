@@ -1,32 +1,44 @@
 import { AboutDialog } from "@/components/Dialogs/AboutDialog.jsx";
-import { AccountSettingsDialog } from "@/components/Dialogs/AccountSettingsDialog.jsx";
+import { UserSettingsDialog } from "@/components/Dialogs/UserSettingsDialog/UserSettingsDialog.jsx";
+import { BoardSettingsDialog } from "@/components/Dialogs/BoardSettingsDialog/BoardSettingsDialog.jsx";
 import { ChoosePartyToAddTagDialog } from "@/components/Dialogs/ChoosePartyToAddTagDialog.jsx";
+import { CreateBoardDialog } from "@/components/Dialogs/CreateBoardDialog.jsx";
 import { DeleteWarningDialog } from "@/components/Dialogs/DeleteWarningDialog.jsx";
 import { EditGameDialog } from "@/components/Dialogs/EditGameDialog.jsx";
 import { EditTagDialog } from "@/components/Dialogs/EditTagDialog.jsx";
 import { GamePageDialog } from "@/components/Dialogs/GamePageDialog.jsx";
 import { GenericWarningDialog } from "@/components/Dialogs/GenericWarningDialog.jsx";
-import { SettingsDialog } from "@/components/Dialogs/SettingsDialog.jsx";
 import { SteamConfirmImportDialog } from "@/components/Dialogs/SteamConfirmImportDialog.jsx";
 import { SteamImportDialog } from "@/components/Dialogs/SteamImportDialog.jsx";
 import { SyncErrorDialog } from "@/components/Dialogs/SyncErrorDialog.jsx";
 import { parseDuration } from "@/Utils";
 import { Item, List } from "linked-list";
 import { action, makeAutoObservable } from "mobx";
+import { ShareBoardViewingLinkDialog } from "@/components/Dialogs/ShareBoardViewingLinkDialog.jsx";
+import { CopyNewGuestPasswordDialog } from "@/components/Dialogs/CopyNewGuestPassword";
 
+/**
+ * @todo
+ * @SamiSha99 says: Dialogs refactor for generic and warning dialogs,
+ * something that allows a lot of funtionalities to be reused across multiple.
+ */
 export const Dialogs = {
+    CreateBoard: CreateBoardDialog,
+    UserSettings: UserSettingsDialog,
+    BoardSettings: BoardSettingsDialog,
+    GamePage: GamePageDialog,
+    EditTag: EditTagDialog,
+    EditGame: EditGameDialog,
     ChoosePartyToAddTag: ChoosePartyToAddTagDialog,
-    AccountSettings: AccountSettingsDialog,
     GenericWarning: GenericWarningDialog,
     DeleteWarning: DeleteWarningDialog,
     SteamImport: SteamImportDialog,
     SteamImportConfirm: SteamConfirmImportDialog,
-    EditGame: EditGameDialog,
-    GamePage: GamePageDialog,
-    Settings: SettingsDialog,
-    EditTag: EditTagDialog,
-    About: AboutDialog,
     SyncError: SyncErrorDialog,
+    ShareBoardViewingLink: ShareBoardViewingLinkDialog,
+    CopyNewGuestPassword: CopyNewGuestPasswordDialog,
+    // Unused!
+    About: AboutDialog,
 };
 
 class DialogList extends List {

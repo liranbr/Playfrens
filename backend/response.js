@@ -1,42 +1,30 @@
+import { ErrorCode, HttpStatus } from "#shared/http.js";
+
+/** @import { ExpressResponse } from "#shared/types.js"  */
+
+/**
+ * Helpers that simplify sending Express responses.
+ */
 export class Response {
-    // Stable codes clients can match on, instead of parsing error text message such "Not logged in."
-    static ErrorCode = Object.freeze({
-        NOT_AUTHENTICATED: "NOT_AUTHENTICATED",
-    });
-
-    static HttpStatus = Object.freeze({
-        // 2xx: Success
-        OK: 200,
-        CREATED: 201,
-        ACCEPTED: 202,
-        NO_CONTENT: 204,
-
-        // 4xx: Client Errors
-        BAD_REQUEST: 400,
-        UNAUTHORIZED: 401,
-        FORBIDDEN: 403,
-        NOT_FOUND: 404,
-        GONE: 410,
-        TOO_MANY_REQUESTS: 429,
-
-        // 5xx: Server Errors
-        INTERNAL_SERVER_ERROR: 500,
-        NOT_IMPLEMENTED: 501,
-        SERVICE_UNAVAILABLE: 503,
-    });
+    static ErrorCode = ErrorCode;
+    static HttpStatus = HttpStatus;
 
     /**
-     *  @param {import('express').Response} res - Express rseponse
-     *  @param {number} status - HTTP response status code
-     *  @param {object} payload - An Object to responsd with
+     * Respond with a JSON object.
+     * @param {ExpressResponse} res Express response
+     * @param {number} status HTTP response status code
+     * @param {object} [payload] Object to respond with
+     * @returns {ExpressResponse}
      */
     static send = (res, status, payload = {}) => {
         return res.status(status).json(payload);
     };
     /**
-     * @param {import('express').Response} res - Express response
-     * @param {number} status - HTTP response status code
-     * @param {string} message - Message to send
+     * Respond with a string.
+     * @param {ExpressResponse} res Express response
+     * @param {number} status HTTP response status code
+     * @param {string} message Message to send
+     * @returns {ExpressResponse}
      */
     static sendMessage = (res, status, message) => {
         return res.status(status).send(message);
@@ -44,7 +32,7 @@ export class Response {
 
     /**
      * Standard 401 response for any `!req.isAuthenticated()` check.
-     * @param {import('express').Response} res - Express response
+     * @param {ExpressResponse} res - Express response
      */
     static sendUnauthenticated = (res) => {
         return res

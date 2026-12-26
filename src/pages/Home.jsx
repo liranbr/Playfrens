@@ -36,7 +36,7 @@ export default function Home() {
                         </ul>
                     </div>
                     <div className="header-right">
-                        <a href="/app" className="open-playfrens" draggable={false}>
+                        <a href="/board" className="open-playfrens" draggable={false}>
                             Open Playfrens
                         </a>
                     </div>
@@ -51,7 +51,7 @@ export default function Home() {
                             Playfrens helps you play with friends. Manage your games library to
                             find, plan, and play together!
                         </p>
-                        <a href="/app" className="open-playfrens main-action" draggable={false}>
+                        <a href="/board" className="open-playfrens main-action" draggable={false}>
                             Open Playfrens
                         </a>
                     </div>

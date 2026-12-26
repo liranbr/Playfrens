@@ -642,10 +642,6 @@ async function guestLinkInfo(req, res) {
         const boardData = await findBoardByShortId(extractBoardShortId(req.body.board));
         const guest = boardData && (await findLinkGuest(boardData, req.body.token));
         if (!guest) return Response.send(res, UNAUTHORIZED, { error: INVALID_GUEST_LINK });
-        console.log({
-            board: { name: boardData.name },
-            guest: { id: guest.id, displayName: guest.display_name, avatarURL: guest.avatar_url },
-        });
         Response.send(res, OK, {
             board: { name: boardData.name },
             guest: { id: guest.id, displayName: guest.display_name, avatarURL: guest.avatar_url },

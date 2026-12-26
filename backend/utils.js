@@ -27,6 +27,10 @@ export class ConsoleColors {
     static BgCyan = "\x1b[46m";
     static BgWhite = "\x1b[47m";
 
+    static link = "a";
+    static success = ConsoleColors.FgRGB(191, 255, 0);
+    static url = ConsoleColors.FgRGB(255, 165, 0);
+
     static FgRGB(r, g, b) {
         return `\x1b[38;2;${r};${g};${b}m`;
     }
@@ -55,6 +59,22 @@ export function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Turns a name into a login safe handle, e.g. "Sa m   i 👋" -> "sa-m-i".
+ * @param {string} name
+ * @returns {string}
+ */
+export function slugifyUsername(name) {
+    return (name ?? "")
+        .normalize("NFKD")
+        .trim()
+        .toLowerCase()
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 24);
+}
+
 export async function isImageUrlValid(url) {
     try {
         const res = await fetch(url, { method: "HEAD" });
@@ -76,11 +96,10 @@ export function logRoutes(prefix, router, label) {
     for (const layer of router.stack) {
         if (!layer.route) continue;
         const routePath = layer.route.path === "/" ? "" : layer.route.path;
-        for (const routeLayer of layer.route.stack) {
-            const name = routeLayer.handle.name?.replace(/^bound\s*/, "") || "anonymous";
-            console.log(
-                `  ${FgCyan}[${name}]${Reset} ${FgGreen}${routeLayer.method.toUpperCase()} ${FgRGB(255, 165, 0)}${resolveBaseURL()}${prefix}${routePath}${Reset}`,
-            );
-        }
+        const { handle, method } = layer.route.stack.at(-1);
+        const name = handle.name?.replace(/^bound\s*/, "") || "anonymous";
+        console.log(
+            `  ${FgCyan}[${name}]${Reset} ${FgGreen}${method.toUpperCase()} ${FgRGB(255, 165, 0)}${resolveBaseURL()}${prefix}${routePath}${Reset}`,
+        );
     }
 }

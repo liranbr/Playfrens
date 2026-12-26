@@ -3,10 +3,18 @@ import { Router } from "express";
 import SGDB from "steamgriddb";
 import { Response } from "../response.js";
 import { strToBool } from "../utils.js";
+import { requireAuth } from "../middleware/requireAuth.js";
+
+/** @import { ExpressRequest, ExpressResponse } from "#shared/types.js" */
 
 const client = new SGDB(process.env.STEAMGRIDDB_API_KEY);
 
-/** from a sgdbID, and optional animatedOnly and nsfw params, returns sgdb grids{url, thumb} */
+/**
+ * Using {sgdbID, animatedOnly, nsfw} params, returns sgdb grids{url, thumb, nsfw}
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function getGrids(req, res) {
     const { sgdbID, nsfw = "false", animatedOnly = "false" } = req.query;
     const { NOT_FOUND, OK } = Response.HttpStatus;
@@ -26,14 +34,18 @@ async function getGrids(req, res) {
     }
     if (!grids.length)
         return Response.sendMessage(res, NOT_FOUND, `No grids were found for this game.`);
-    const result = grids.map((grid) => ({ url: grid.url, thumb: grid.thumb }));
+    const result = grids.map((grid) => ({ url: grid.url, thumb: grid.thumb, nsfw: !!grid.nsfw }));
 
-    Response.send(res, OK, result);
+    return Response.send(res, OK, result);
 }
 
 /**
  * From a storeType and storeID, returns SGDBGame.
+ *
  * Falls back to a title search if SGDB hasn't linked this storeID to a game yet (common for newly released games).
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
  */
 async function getGameFromStore(req, res) {
     const { storeType, storeID, title } = req.query;
@@ -62,10 +74,15 @@ async function getGameFromStore(req, res) {
             `No SGDB game was found for the ${storeType} game with ID ${storeID}`,
         );
 
-    Response.send(res, OK, game);
+    return Response.send(res, OK, game);
 }
 
-/** given a title, this searches for it on sgdb, returns SGDBGame[] results */
+/**
+ * Given a title, this searches for it on sgdb, returns SGDBGame[] results
+ * @param {ExpressRequest} req
+ * @param {ExpressResponse} res
+ * @returns {Promise<ExpressResponse>}
+ */
 async function searchTitle(req, res) {
     const { query } = req.query;
     const { NOT_FOUND, OK } = Response.HttpStatus;
@@ -73,10 +90,11 @@ async function searchTitle(req, res) {
     const games = await client.searchGame(query);
     if (games.length === 0)
         return Response.sendMessage(res, NOT_FOUND, `No games were found with the query: ${query}`);
-    Response.send(res, OK, games);
+    return Response.send(res, OK, games);
 }
 
 const router = Router();
+router.use(requireAuth);
 router.get("/getGrids", getGrids);
 router.get("/getGameFromStore", getGameFromStore);
 router.get("/searchTitle", searchTitle);
